@@ -1332,14 +1332,17 @@ function startNextMonth() {
   applyProfile(R._p);
 }
 // 회원권이 끝난 회원: 일지를 닫고, 이 휴대폰에 남은 기록도 지워요 (센터 시트에는 그대로 남아요)
-function blocked() {
-  try { localStorage.removeItem(key()); } catch (e) {}
+// 일지 완성 전까지 잠시 닫아 둔 회원 (2026-11-29 원장님 지시). 다시 열려면 여기서 비밀키를 빼면 돼요. 기록은 지우지 않아요.
+const PREP_CLOSED = ["4e7ooqmmdilc", "5gsg7yu4ocsu", "irtnsqpjgia1", "vh8sak4zwtbu", "ppa2o5z2rkf1"];
+function blocked(prep) {
+  if (!prep) try { localStorage.removeItem(key()); } catch (e) {}
   R = {}; mem = {}; pg = null;
   ["setupBox", "progPanel", "simBox", "demoForm", "moveBox", "infoBox", "installBox"].forEach(id => { const el = $(id); if (el) el.hidden = true; }); window.TRIO_BLOCKED = true;
   $("hName").textContent = (P.name || "") + " 회원님";
   $("hSub").textContent = "운동 일지";
   $("out").hidden = false;
-  $("out").innerHTML = `<section class="panel today"><h2 style="margin:0">회원권이 끝난 지 3개월이 지나 일지를 열 수 없어요</h2>
+  $("out").innerHTML = prep ? `<section class="panel today"><h2 style="margin:0">운동 일지를 더 좋게 다듬고 있어요</h2>
+    <p class="sub">지금은 잠시 닫아 두었어요. 완성되면 트리오짐에서 다시 안내해 드릴게요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요.</p></section>` : `<section class="panel today"><h2 style="margin:0">회원권이 끝난 지 3개월이 지나 일지를 열 수 없어요</h2>
     <p class="sub">회원권을 다시 등록하시면 그동안의 기록과 함께 이어서 쓰실 수 있어요. 인포데스크에 편하게 문의해 주세요.</p></section>`;
 }
 const isBlocked = x => !!x && (x.blocked || /blocked/.test(String(x.message || x.error || x)));
@@ -1484,6 +1487,7 @@ function build() {
 
 // 처음 열 때: 휴대폰 기록 → 센터 기록을 합친 뒤, 주 횟수·목적이 있으면 일지, 없으면 입력 화면
 function boot() {
+  if (fromLink && PREP_CLOSED.includes(fromLink.token)) return blocked(true);
   R = load();
   if (!SERVER) return ready();
   $("hName").textContent = (P.name || "") + " 회원님";
