@@ -1333,7 +1333,7 @@ function startNextMonth() {
 }
 // 회원권이 끝난 회원: 일지를 닫고, 이 휴대폰에 남은 기록도 지워요 (센터 시트에는 그대로 남아요)
 // 일지 완성 전까지 잠시 닫아 둔 회원 (2026-11-29 원장님 지시). 다시 열려면 여기서 비밀키를 빼면 돼요. 기록은 지우지 않아요.
-const PREP_CLOSED = ["4e7ooqmmdilc", "5gsg7yu4ocsu", "irtnsqpjgia1", "vh8sak4zwtbu", "ppa2o5z2rkf1"];
+const PREP_CLOSED = ["5gsg7yu4ocsu", "irtnsqpjgia1", "vh8sak4zwtbu", "ppa2o5z2rkf1"];
 function blocked(prep) {
   if (!prep) try { localStorage.removeItem(key()); } catch (e) {}
   R = {}; mem = {}; pg = null;
