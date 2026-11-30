@@ -164,6 +164,14 @@
   .install{border:1px solid var(--accent);background:var(--accent-soft,var(--soft))}
   .setsel{font-family:inherit;font-size:12px;color:var(--sub);margin-left:6px;white-space:nowrap} .setsel select{font:inherit;padding:1px 2px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink,inherit)}
   .vbadge{font-size:11px;font-weight:600;color:#fff;background:#e5322d;border-radius:4px;padding:1px 5px;vertical-align:2px}
+  .mapbtn{justify-self:start;margin:2px 0 4px;padding:7px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font:600 13px/1.2 inherit;cursor:pointer}
+  .pin{display:block;margin-top:6px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font:600 13px/1.2 inherit;white-space:nowrap;cursor:pointer}
+  .mapbtn[hidden]{display:none}
+  #mapDlg{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f6f7fa}
+  #mapDlg[open]{display:flex;flex-direction:column}
+  #mapDlg .mbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;background:#fff;color:#1a2230;border-bottom:1px solid #dde2ec}
+  #mapDlg .mbar button{padding:9px 16px;border:0;border-radius:8px;background:#1a2230;color:#fff;font:600 14px/1.2 inherit;cursor:pointer}
+  #mapDlg iframe{flex:1;width:100%;border:0}
   .vbtn{justify-self:start;margin:2px 0 4px;padding:7px 12px;border:none;border-radius:8px;background:#e5322d;color:#fff;font:600 13px/1.2 inherit;cursor:pointer}
   .vframe{width:100%;max-width:300px;aspect-ratio:9/16;border:0;border-radius:10px;margin:2px 0 4px;background:#000}
   .exImg{width:100%;max-width:320px;max-height:240px;object-fit:cover;border-radius:8px;margin-bottom:4px;background:var(--line)}
@@ -244,6 +252,7 @@
     <div class="row" style="justify-content:space-between"><b id="progText"></b><span class="hint" id="nextText"></span></div>
     <div class="bar"><i id="progBar" style="width:0"></i></div>
     <span class="hint" id="syncText" aria-live="polite"></span>
+    <button type="button" class="mapbtn" id="mapBtn" data-map="" hidden>📍 센터 기구 배치도 보기</button>
   </section>
 
   <section class="panel setup" id="setupBox" hidden aria-label="내 정보 입력">
@@ -1581,6 +1590,31 @@ document.addEventListener("click", ev => {
   f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.vid) + "?autoplay=1&playsinline=1&rel=0";
   b.replaceWith(f);
 });
+/*위치표 시작*/const SPOT = {"바디마스터 백익스텐션":"1","싸이벡스 어시스트 스탠딩풀업":"2","싸이벡스 프레스티지 펙덱플라이":"3","짐80 렛풀다운":"4","라이프휘트니스 렛풀다운":"5","이카리안 펙덱플라이":"6","아틀란티스 체스트프레스":"7","너틸러스 니트로 시티드 체스트프레스":"9","너틸러스 니트로 풀다운":"10","너틸러스 니트로 숄더프레스":"11","너틸러스 니트로 인클라인체스트프레스":"12","싸이벡스 VR1 멀티로우":"13","프라임 플렛벤치프레스":"15","짐레코 시티드 체스트프레스":"17","해머스트랭스 MTS 인클라인체스트프레스":"18","싸이벡스 사이드레터럴레이즈머신":"20","짐80 풀오버":"21","싸이벡스 체스트프레스":"22","짐80 넥프레스":"23","파나타 디클라인체스트프레스":"24","싸이벡스 숄더프레스":"26","짐레코 T바로우":"27","해머스트랭스 레터럴로우":"28","짐80 T바로우":"29","아스날 숄더프레스":"30","짐80 사이드레터럴 레이즈머신":"31","싸이벡스 프레스티지 시티드로우":"32","싸이벡스 프레스티지 렛풀다운":"33","해머스트랭스 프론트풀다운":"34","해머스트랭스 MTS 하이로우":"35","짐80 로우로우":"36","부티빌더 스탠딩 힙어브덕션":"37","부티빌더 힙쓰러스트":"38","몬스터글루트":"39","짐80 파워로우":"40","짐80 멀티롱풀":"41","싸이벡스 프레스티지 레그익스텐션":"42","짐80 시그넘 이너타이 (힙어덕션)":"43","짐80 시그넘 레그익스텐션":"44","짐80 시그넘 시티드레그컬":"46","왓슨 힙어브덕션":"47","싸이벡스 파워레그프레스":"50","싸이벡스 수직레그프레스":"51","짐80 이너체스트프레스":"52","짐80 스쿼트프레스":"53","짐80 펜듈럼스쿼트":"54","짐80 파워레그프레스":"55","짐80 스탠딩싱글레그컬":"56","싸이벡스 핵스쿼트":"57","짐80 핵스쿼트":"58","스트라이브 프리처컬":"67","이카리안 펙덱 (리어델토이드)":"6","스미스머신 스쿼트":"61,62"}, SPOT_EQ = {"smith":"61,62","cable":"59,60","db":"D","bar":"F"};/*위치표 끝*/
+// 새 기능은 원장님 일지에서 먼저 확인해요 (이름으로만 구분, 비밀키는 절대 넣지 않아요). 확인이 끝나면 모두에게 열어요: const PREVIEW = !DEMO;
+const PREVIEW = !!fromLink && fromLink.name === "황의현";
+$("mapBtn").hidden = !PREVIEW;
+const spotOf = e => SPOT[e.n] || SPOT_EQ[e.eq] || "";
+const pinHtml = e => PREVIEW && spotOf(e) ? `<button type="button" class="pin" data-map="${esc(spotOf(e))}" data-mapname="${esc(e.n)}" aria-label="${esc(e.n)} 위치 보기">📍 위치</button>` : "";
+// 배치도는 누를 때만 불러와요. 회원 링크 코드는 배치도 화면으로 넘어가지 않아요.
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-map]"); if (!b) return;
+  ev.preventDefault();
+  let d = $("mapDlg");
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "mapDlg";
+    d.innerHTML = `<div class="mbar"><b></b><button type="button">닫기</button></div>`;
+    d.querySelector("button").onclick = () => d.close();
+    document.body.appendChild(d);
+  }
+  const old = d.querySelector("iframe"); if (old) old.remove();
+  d.querySelector("b").textContent = b.dataset.mapname ? b.dataset.mapname + " 위치" : "센터 기구 배치도";
+  d.showModal();
+  const f = document.createElement("iframe");
+  f.title = "센터 기구 배치도"; f.referrerPolicy = "no-referrer";
+  f.src = TRIO_PROGRAM.LOG_URL + "map.html" + (b.dataset.map ? "#" + b.dataset.map : "");
+  d.appendChild(f);
+});
 const imgSrc = e => /^(https?:|data:)/.test(e.img) ? e.img : TRIO_PROGRAM.LOG_URL + "img/" + e.img;
 // 운동 이름 왼쪽에 기구 사진을 항상 보여 줌 (누르면 설명이 펼쳐짐)
 const thumbHtml = e => e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onclick="this.parentNode.querySelector('details').toggleAttribute('open')" onerror="this.remove()">` : "";
@@ -1611,7 +1645,7 @@ function rowsHtml(s, cells, editable) {
     const [defS, defR] = presDef(e);
     const opt =(L, v) => L.map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
     const setSel = !c.core && pg.adv ? ` <label class="setsel">세트 <select data-s="${s.idx}" data-e="${e.id}" data-k="s" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 수">${opt([1, 2, 3, 4, 5, 6, 7, 8], myS || defS)}</select></label>` : "";
-    const name = `<div class="exname">${thumbHtml(e)}<div style="min-width:0"><details><summary>${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details><div class="ps">${esc(pres)}${setSel}</div></div></div>`;
+    const name = `<div class="exname">${thumbHtml(e)}<div style="min-width:0"><details><summary>${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details><div class="ps">${esc(pres)}${setSel}${pinHtml(e)}</div></div></div>`;
     if (c.core) {
       const d = R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d;
       return `<div class="exrow"><div>${name}</div><span class="hint">맨몸</span>
