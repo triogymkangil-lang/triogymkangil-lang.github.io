@@ -1264,7 +1264,7 @@ function pushServer() {
   const ms = monthState();
   const meta = { name: m.name, start: pg.start, freq: m.freq, goal: m.goal, month: pg.month, rate: Math.round(ms.rate * 100), status: ms.status, done: doneS.length, total: pg.sessions.length, lastAt: doneS.length ? (R[doneS.at(-1).idx].at || "") : "",
     p: { sex: m.sex, age: m.age || "", exp: m.exp || "", height: m.height || "", weight: m.weight || "", smm: m.smm || "", fat: m.fat || "" }, pAt: R._p ? R._p.at || "" : "" };
-  srv.save(myCode(), R, flat, meta).then(() => sync("센터에 저장됨 ✓"), err => isBlocked(err) ? blocked() : /readonly/.test(String(err && err.message || err)) ? (READONLY = READONLY || { end: "", until: "" }, render()) : sync("연결이 안 돼서 휴대폰에 임시 저장했어요"));
+  srv.save(myCode(), R, flat, meta).then(() => sync("센터에 저장됨 ✓"), err => isMoved(err) ? blocked("moved") : isBlocked(err) ? blocked() : /readonly/.test(String(err && err.message || err)) ? (READONLY = READONLY || { end: "", until: "" }, render()) : sync("연결이 안 돼서 휴대폰에 임시 저장했어요"));
 }
 const doneCount = X => Object.values(X || {}).filter(v => v && v.done).length;
 function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -1332,19 +1332,23 @@ function startNextMonth() {
   applyProfile(R._p);
 }
 // 회원권이 끝난 회원: 일지를 닫고, 이 휴대폰에 남은 기록도 지워요 (센터 시트에는 그대로 남아요)
-// 일지 완성 전까지 잠시 닫아 둔 회원 (2026-11-29 원장님 지시). 다시 열려면 여기서 비밀키를 빼면 돼요. 기록은 지우지 않아요.
+// 일지 완성 전까지 잠시 닫아 둔 회원 (2026-11-29 원장님 지시). 기록은 지우지 않아요.
+// ⚠️ 공개되는 파일이라 이 목록에 새 값을 넣지 마세요.
 const PREP_CLOSED = ["5gsg7yu4ocsu", "irtnsqpjgia1", "vh8sak4zwtbu", "ppa2o5z2rkf1"];
 function blocked(prep) {
+  clearTimeout(saveT);
   if (!prep) try { localStorage.removeItem(key()); } catch (e) {}
   R = {}; mem = {}; pg = null;
   ["setupBox", "progPanel", "simBox", "demoForm", "moveBox", "infoBox", "installBox"].forEach(id => { const el = $(id); if (el) el.hidden = true; }); window.TRIO_BLOCKED = true;
   $("hName").textContent = (P.name || "") + " 회원님";
   $("hSub").textContent = "운동 일지";
   $("out").hidden = false;
-  $("out").innerHTML = prep ? `<section class="panel today"><h2 style="margin:0">운동 일지를 더 좋게 다듬고 있어요</h2>
+  $("out").innerHTML = prep === "moved" ? `<section class="panel today"><h2 style="margin:0">새 링크로 열어 주세요</h2>
+    <p class="sub">안전하게 쓰실 수 있도록 일지 링크를 바꿨어요. 트리오짐에서 보내드린 새 링크로 열어 주세요. 새 링크를 아직 못 받으셨다면 인포데스크에 말씀해 주세요. 이 휴대폰에 저장된 기록은 지우지 않았어요.</p></section>` : prep ? `<section class="panel today"><h2 style="margin:0">운동 일지를 더 좋게 다듬고 있어요</h2>
     <p class="sub">지금은 잠시 닫아 두었어요. 완성되면 트리오짐에서 다시 안내해 드릴게요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요.</p></section>` : `<section class="panel today"><h2 style="margin:0">회원권이 끝난 지 3개월이 지나 일지를 열 수 없어요</h2>
     <p class="sub">회원권을 다시 등록하시면 그동안의 기록과 함께 이어서 쓰실 수 있어요. 인포데스크에 편하게 문의해 주세요.</p></section>`;
 }
+const isMoved = x => !!x && /moved/.test(String(x.error || x.message || x));   // 키가 바뀐 예전 링크 (휴대폰 기록은 지우지 않음)
 const isBlocked = x => !!x && (x.blocked || /blocked/.test(String(x.message || x.error || x)));
 // ---------- 내 몸 변화 (운동할수록 캐릭터가 근육질로 바뀌어요) ----------
 const LEVELS = [
@@ -1494,6 +1498,7 @@ function boot() {
   $("progPanel").hidden = true; sync("센터 기록 불러오는 중…");
   $("out").innerHTML = `<div class="panel hint">불러오는 중…</div>`;
   srv.load(myCode()).then(res => {
+    if (isMoved(res)) return blocked("moved");
     if (isBlocked(res)) return blocked();
     if (res && res.readonly) READONLY = { end: res.passEnd || "", until: res.until || "" };
     const S = res && res.R ? res.R : null;
@@ -1502,7 +1507,7 @@ function boot() {
     else if (doneCount(R) > 0 || R._p) push = true;   // 휴대폰에만 있던 기록을 센터로 올림
     ready(); sync("센터와 연결됨 ✓");
     if (push && pg) pushServer();
-  }, err => { if (isBlocked(err)) return blocked(); ready(); sync("센터 연결이 안 돼요. 휴대폰에 임시 저장해요"); });
+  }, err => { if (isMoved(err)) return blocked("moved"); if (isBlocked(err)) return blocked(); ready(); sync("센터 연결이 안 돼요. 휴대폰에 임시 저장해요"); });
 }
 function ready() {
   applyProfile(R._p);
