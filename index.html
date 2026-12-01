@@ -713,23 +713,31 @@
   };
   // 원장님 2026-12-01: 46·49·56번은 모두 레그컬로 묶어요
   SWAP_ONLY.legcurl = [{ n: "싸이벡스 라잉레그컬", eq: "machine", img: "unknown_8.jpg", cue: "엎드려서 패드를 발목 뒤에 대고 손잡이를 잡기. 엉덩이가 들리지 않게 발뒤꿈치를 엉덩이 쪽으로 당긴 뒤 3초 동안 내리기" }];
+  // 원장님 2026-12-01: 이름이 같은 머신은 서로 묶어요
+  SWAP_ONLY.row = [{ n: "싸이벡스 시티드로우", eq: "machine", img: "row_cybex_seated.jpg", cue: "가슴을 패드에 대고 앉아 팔꿈치를 뒤로 당기며 날개뼈 모으기. 가슴이 패드에서 떨어지지 않게" }];
+  SWAP_ONLY.pullover = [{ n: "너틸러스 니트로 풀오버", eq: "machine", img: "pullover_nitro.jpg", cue: "등을 등받이에 붙이고 팔꿈치를 패드에 댄 뒤, 팔꿈치로 패드를 배 쪽으로 천천히 내리기. 허리가 뜨지 않게" }];
+  SWAP_ONLY.reardelt = [{ n: "싸이벡스 펙덱 (리어델토이드)", eq: "machine" }];
+  // 운동 묶음(base)은 다르지만 이름이 같은 기구: 체스트프레스(7·9·15·17·22), 핵스쿼트(57·58)
+  const SAME_NAME = [["chest", "chest_b", "chest_x1", "chest_x2", "flatbench"], ["pendulum_x1", "hacksq"]];
+  const sameName = id => (SAME_NAME.find(g => g.includes(id)) || []);
   const swapOnly = b => (SWAP_ONLY[b] || []).map((x, j) => Object.assign({ id: b + "_s" + (j + 1) }, x));
-  // base = 그날 원래 루틴, e = 바꾸려는 원래 운동. 그날 루틴에 이미 있는 기구와 60세 이상·무릎 부담 회원의 서서 하는 기구는 빼요.
-  function swapOptions(pg, base, e) {
+  // base = 그날 원래 루틴, e = 바꾸려는 원래 운동, others = 그날 다른 운동이 지금 쓰는 기구(바꾼 것 포함). 그날 루틴에 이미 있는 기구와 60세 이상·무릎 부담 회원의 서서 하는 기구는 빼요.
+  function swapOptions(pg, base, e, others) {
     if (!e || e.core || !EX[baseOf(e.id)] || e.eq === "body") return [];
-    const b = baseOf(e.id), used = base.map(x => x.n);
-    return variants(b).concat(swapOnly(b)).map(v => machineInfo(v.id)).filter(m => m && m.id !== e.id && !used.includes(m.n) && !(pg.lowImpact && m.stand));
+    const b = baseOf(e.id), used = base.concat(others || []).map(x => x.n), ids = variants(b).concat(swapOnly(b)).map(v => v.id);
+    return ids.concat(sameName(e.id).filter(id => !ids.includes(id))).map(machineInfo).filter(m => m && m.id !== e.id && !used.includes(m.n) && !(pg.lowImpact && m.stand));
   }
   // 기록의 R[회차].sw = {원래 기구 id: 바꾼 기구 id}를 그 회차에만 적용해요. 바꾼 기구의 id로 기록해서 무게가 섞이지 않아요.
   function applySwaps(pg, R) {
     pg.sessions.forEach(s => {
       s.base = s.base || s.ex;
-      const sw = (R && R[s.idx] && R[s.idx].sw) || {}, ids = s.base.map(x => x.id);
+      const sw = (R && R[s.idx] && R[s.idx].sw) || {}, ids = s.base.map(x => x.id); // ids: 같은 기구가 하루에 두 번 들어가 기록이 섞이지 않게 막아요
       s.ex = s.base.map(e => {
         const m = sw[e.id] && sw[e.id] !== e.id ? machineInfo(sw[e.id]) : null;
-        if (!m || e.core || m.base !== baseOf(e.id) || ids.includes(m.id)) return e;
+        if (!m || e.core || (m.base !== baseOf(e.id) && !sameName(e.id).includes(m.id)) || ids.includes(m.id)) return e;
+        ids.push(m.id);
         const side = " (좌우 각각)", pres = String(e.pres).replace(side, "") + (m.side ? side : "");
-        return Object.assign({}, e, { id: m.id, n: m.n, eq: m.eq, img: m.img, vid: m.vid, cue: m.cue, pres, more: "",
+        return Object.assign({}, e, { id: m.id, n: m.n, part: m.part, eq: m.eq, img: m.img, vid: m.vid, cue: m.cue, pres, more: "",
           start: startTipOf(Object.assign({}, EX[m.base], { eq: m.eq }), pg.member.sex === "F" ? 0 : 1), swapFrom: e.id, swapFromName: e.n });
       });
     });
@@ -1648,7 +1656,7 @@ document.addEventListener("click", ev => {
   f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.vid) + "?autoplay=1&playsinline=1&rel=0";
   b.replaceWith(f);
 });
-/*위치표 시작*/const SPOT = {"바디마스터 백익스텐션":"1","싸이벡스 어시스트 스탠딩풀업":"2","싸이벡스 프레스티지 펙덱플라이":"3","짐80 렛풀다운":"4","라이프휘트니스 렛풀다운":"5","이카리안 펙덱플라이":"6","아틀란티스 체스트프레스":"7","너틸러스 니트로 시티드 체스트프레스":"9","너틸러스 니트로 풀다운":"10","너틸러스 니트로 숄더프레스":"11","너틸러스 니트로 인클라인체스트프레스":"12","싸이벡스 VR1 멀티로우":"13","프라임 체스트프레스":"15","짐레코 시티드 체스트프레스":"17","해머스트랭스 MTS 인클라인체스트프레스":"18","싸이벡스 사이드레터럴레이즈머신":"20","짐80 풀오버":"21","싸이벡스 체스트프레스":"22","짐80 넥프레스":"23","파나타 디클라인체스트프레스":"24","싸이벡스 숄더프레스":"26","짐레코 T바로우":"27","해머스트랭스 레터럴로우":"28","짐80 T바로우":"29","아스날 숄더프레스":"30","짐80 사이드레터럴 레이즈머신":"31","싸이벡스 프레스티지 시티드로우":"32","싸이벡스 프레스티지 렛풀다운":"33","해머스트랭스 프론트풀다운":"34","해머스트랭스 MTS 하이로우":"35","짐80 로우로우":"36","부티빌더 스탠딩 힙어브덕션":"37","부티빌더 힙쓰러스트":"38","몬스터글루트":"39","짐80 파워로우":"40","짐80 멀티롱풀":"41","싸이벡스 프레스티지 레그익스텐션":"42","짐80 시그넘 이너타이 (힙어덕션)":"43","짐80 시그넘 레그익스텐션":"44","싸이벡스 힙어브덕션&어덕션":"45","짐80 시그넘 시티드레그컬":"46","왓슨 힙어브덕션":"47","싸이벡스 라잉레그컬":"49","싸이벡스 파워레그프레스":"50","싸이벡스 수직레그프레스":"51","짐80 이너체스트프레스":"52","짐80 스쿼트프레스":"53","짐80 펜듈럼스쿼트":"54","짐80 파워레그프레스":"55","짐80 닐링 레그컬":"56","싸이벡스 핵스쿼트":"57","짐80 핵스쿼트":"58","스트라이브 프리처컬":"67","이카리안 펙덱 (리어델토이드)":"6","스미스머신 스쿼트":"61,62"}, SPOT_EQ = {"smith":"61,62","cable":"59,60","db":"D","bar":"F"};/*위치표 끝*/
+/*위치표 시작*/const SPOT = {"바디마스터 백익스텐션":"1","싸이벡스 어시스트 스탠딩풀업":"2","싸이벡스 프레스티지 펙덱플라이":"3","짐80 렛풀다운":"4","라이프휘트니스 렛풀다운":"5","이카리안 펙덱플라이":"6","아틀란티스 체스트프레스":"7","너틸러스 니트로 풀오버":"8","너틸러스 니트로 시티드 체스트프레스":"9","너틸러스 니트로 풀다운":"10","너틸러스 니트로 숄더프레스":"11","너틸러스 니트로 인클라인체스트프레스":"12","싸이벡스 VR1 멀티로우":"13","프라임 체스트프레스":"15","짐레코 시티드 체스트프레스":"17","해머스트랭스 MTS 인클라인체스트프레스":"18","싸이벡스 시티드로우":"19","싸이벡스 사이드레터럴레이즈머신":"20","짐80 풀오버":"21","싸이벡스 체스트프레스":"22","짐80 넥프레스":"23","파나타 디클라인체스트프레스":"24","싸이벡스 숄더프레스":"26","짐레코 T바로우":"27","해머스트랭스 레터럴로우":"28","짐80 T바로우":"29","아스날 숄더프레스":"30","짐80 사이드레터럴 레이즈머신":"31","싸이벡스 프레스티지 시티드로우":"32","싸이벡스 프레스티지 렛풀다운":"33","해머스트랭스 프론트풀다운":"34","해머스트랭스 MTS 하이로우":"35","짐80 로우로우":"36","부티빌더 스탠딩 힙어브덕션":"37","부티빌더 힙쓰러스트":"38","몬스터글루트":"39","짐80 파워로우":"40","짐80 멀티롱풀":"41","싸이벡스 프레스티지 레그익스텐션":"42","짐80 시그넘 이너타이 (힙어덕션)":"43","짐80 시그넘 레그익스텐션":"44","싸이벡스 힙어브덕션&어덕션":"45","짐80 시그넘 시티드레그컬":"46","왓슨 힙어브덕션":"47","싸이벡스 라잉레그컬":"49","싸이벡스 파워레그프레스":"50","싸이벡스 수직레그프레스":"51","짐80 이너체스트프레스":"52","짐80 스쿼트프레스":"53","짐80 펜듈럼스쿼트":"54","짐80 파워레그프레스":"55","짐80 닐링 레그컬":"56","싸이벡스 핵스쿼트":"57","짐80 핵스쿼트":"58","스트라이브 프리처컬":"67","이카리안 펙덱 (리어델토이드)":"6","싸이벡스 펙덱 (리어델토이드)":"3","스미스머신 스쿼트":"61,62"}, SPOT_EQ = {"smith":"61,62","cable":"59,60","db":"D","bar":"F"};/*위치표 끝*/
 // 2026-11-30 원장님 확인 후 배치도를 회원에게 열었어요 (체험판은 제외). 다음 새 기능은 원장님 일지에서 먼저: fromLink.name === "황의현" (비밀키는 절대 넣지 않아요)
 const PREVIEW = !DEMO;
 $("mapBtn").hidden = !PREVIEW;
@@ -1705,7 +1713,7 @@ const hasRec = r => !!r && Object.entries(r).some(([k, v]) => k === "sets" ? (v 
 function swapNext(s, e) {
   const c = current();
   if (!swapOn() || READONLY || !c || c.idx !== s.idx || doneToday() || hasRec(R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id])) return null;
-  const orig = s.base.find(x => x.id === (e.swapFrom || e.id)), L = TRIO_PROGRAM.swapOptions(pg, s.base, orig);
+  const orig = s.base.find(x => x.id === (e.swapFrom || e.id)), L = TRIO_PROGRAM.swapOptions(pg, s.base, orig, s.ex.filter(x => x !== e));
   if (!L.length) return null;
   const all = [orig].concat(L), i = all.findIndex(x => x.id === e.id);
   return { orig, to: all[(i + 1) % all.length] };
