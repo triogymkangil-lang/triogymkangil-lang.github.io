@@ -989,6 +989,18 @@
     catch (e) { for (let i = 0; i < 12; i++) s += A[Math.floor(Math.random() * 36)]; }
     return s;
   }
+  // 기한이 있는 체험 링크: 비밀 키 16자리 = "tr" + 마지막 날(2자리) + 무작위 12자리. 보통 키는 12자리라 섞이지 않아요.
+  // 마지막 날이 키 안에 있어서, 주소의 날짜만 바꿔 기한을 늘릴 수 없어요 (키를 바꾸면 다른 빈 일지가 돼요).
+  const TRIAL_BASE = Date.UTC(2026, 0, 1);
+  function trialToken(end) {
+    const n = Math.round((Date.parse(end + "T00:00:00Z") - TRIAL_BASE) / 864e5);
+    if (!(n >= 0 && n < 1296)) throw new Error("체험 마지막 날을 확인해 주세요: " + end);
+    return "tr" + n.toString(36).padStart(2, "0") + newToken();
+  }
+  function trialEnd(token) {
+    const t = /^tr([a-z0-9]{2})[a-z0-9]{12}$/.exec(token || "");
+    return t ? new Date(TRIAL_BASE + parseInt(t[1], 36) * 864e5).toISOString().slice(0, 10) : "";
+  }
   // 회원 정보 → 링크 코드 (영문·숫자·하이픈만):
   // t2-이름(UTF-8 16진수)-성별-나이-키×10-체중×10-골격근×10-체지방×10-주횟수-목적번호-시작일-비밀키   (t1은 비밀키 없는 예전 형식)
   function logCode(m, start) {
@@ -1278,7 +1290,7 @@
     return o;
   }
 
-  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps };
+  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, trialToken, trialEnd, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps };
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -1311,6 +1323,9 @@ const srv = {
         .then(r => r.json()).then(d => { if (!d || d.error) throw new Error((d && d.error) || "저장 실패"); return d; })
 };
 let P = fromLink ? Object.assign({}, fromLink) : { name: "홍길동", sex: "M", age: 34, height: 175, weight: 82, smm: 32.5, fat: 27.5, freq: 3, goal: "다이어트", start: today, token: "demo00000000" };
+// 기한이 있는 체험 링크 (비밀 키 안에 마지막 날이 있어요). 마지막 날 밤 12시가 지나면 일지가 닫히고, 기록은 지우지 않아요.
+const TRIAL_END = fromLink ? TRIO_PROGRAM.trialEnd(fromLink.token) : "";
+const trialOver = () => !!TRIAL_END && ymd(new Date()) > TRIAL_END;
 let READONLY = null; // 회원권 만료 후 3개월: {end, until} — 기록만 보기
 let pg = null, R = {}, openIdx = null, mem = {}, timer = null, saveT = null;
 // 회원이 직접 고른 정보는 기록 안의 R._p 에 저장돼요 (센터 시트에도 같이 올라가요)
@@ -1322,6 +1337,7 @@ const key = () => (DEMO ? "trio_demo_" : "trio_log_") + (P.token || TRIO_PROGRAM
 const load = () => { try { const v = localStorage.getItem(key()); return v ? JSON.parse(v) : (mem[key()] || {}); } catch (e) { return mem[key()] || {}; } };
 const sync = t => { const el = $("syncText"); if (el) el.textContent = t; };
 const save = () => {
+  if (trialOver()) return blocked("trial");
   if (READONLY) return;
   mem[key()] = R; try { localStorage.setItem(key(), JSON.stringify(R)); } catch (e) {}
   if (!SERVER) return;
@@ -1330,6 +1346,7 @@ const save = () => {
 };
 // 센터 시트에 저장: 원본 기록 + 사람이 보기 쉬운 표(운동 한 개당 한 줄)
 function pushServer() {
+  if (!pg || trialOver()) return;
   const flat = [];
   pg.sessions.forEach(s => { const S = R[s.idx]; if (!S || !S.ex) return; s.ex.forEach(e => { const r = S.ex[e.id]; if (r && (r.w !== undefined || r.d !== undefined)) flat.push([s.idx, s.week, S.at || "", e.n + (r.sets && r.sets.length ? " (" + r.sets.map((x, i) => (i + 1) + "세트 " + (x.w === "" || x.w == null ? "-" : x.w + "kg") + "×" + (x.r || "") + "회").join(", ") + ")" : r.s || r.r ?" (" + (r.s ? r.s + "세트" : "") + (r.r ? "×" + r.r + "회" : "") + ")" : ""), e.core ? "" : (r.w ?? ""), !!r.d, pg.month]); }); });
   const doneS = pg.sessions.filter(s => R[s.idx] && R[s.idx].done);
@@ -1417,7 +1434,8 @@ function blocked(prep) {
   $("hName").textContent = (P.name || "") + " 회원님";
   $("hSub").textContent = "운동 일지";
   $("out").hidden = false;
-  $("out").innerHTML = prep === "moved" ? `<section class="panel today"><h2 style="margin:0">새 링크로 열어 주세요</h2>
+  $("out").innerHTML = prep === "trial" ? `<section class="panel today"><h2 style="margin:0">체험 기간이 끝났어요</h2>
+    <p class="sub">${+TRIAL_END.slice(5, 7)}월 ${+TRIAL_END.slice(8, 10)}일까지 쓸 수 있는 링크였어요. 써 주셔서 감사해요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요. 적어 주신 기록은 지우지 않았어요.</p></section>` : prep === "moved" ? `<section class="panel today"><h2 style="margin:0">새 링크로 열어 주세요</h2>
     <p class="sub">안전하게 쓰실 수 있도록 일지 링크를 바꿨어요. 트리오짐에서 보내드린 새 링크로 열어 주세요. 새 링크를 아직 못 받으셨다면 인포데스크에 말씀해 주세요. 이 휴대폰에 저장된 기록은 지우지 않았어요.</p></section>` : prep ? `<section class="panel today"><h2 style="margin:0">운동 일지를 더 좋게 다듬고 있어요</h2>
     <p class="sub">지금은 잠시 닫아 두었어요. 완성되면 트리오짐에서 다시 안내해 드릴게요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요.</p></section>` : `<section class="panel today"><h2 style="margin:0">회원권이 끝난 지 3개월이 지나 일지를 열 수 없어요</h2>
     <p class="sub">회원권을 다시 등록하시면 그동안의 기록과 함께 이어서 쓰실 수 있어요. 인포데스크에 편하게 문의해 주세요.</p></section>`;
@@ -1557,7 +1575,7 @@ function build() {
   TRIO_PROGRAM.applySwaps(pg, R);
   if (DEMO) ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => $(k).value = P[k] ?? "");
   $("hName").textContent = pg.member.name + " 회원님 운동 일지";
-  $("hSub").textContent = (pg.month > 1 ? pg.month + "개월차" + (pg.mtheme ? "(" + pg.mtheme + ")" : "") + " · " : "") + pg.member.goal + " · 주 " + pg.member.freq + "회 · " + (pg.start ? md(pg.start) + " ~ " + md(pg.end) : "4주") + (DEMO ? " · 체험판" : "");
+  $("hSub").textContent = (pg.month > 1 ? pg.month + "개월차" + (pg.mtheme ? "(" + pg.mtheme + ")" : "") + " · " : "") + pg.member.goal + " · 주 " + pg.member.freq + "회 · " + (pg.start ? md(pg.start) + " ~ " + md(pg.end) : "4주") + (DEMO ? " · 체험판" : "") + (TRIAL_END ? " · " + md(TRIAL_END) + "까지 체험" : "");
   $("setupBox").hidden = true; $("progPanel").hidden = false; $("out").hidden = false;
   $("simBox").hidden = !DEMO; $("demoForm").hidden = !DEMO; $("moveBox").hidden = SERVER; $("infoBox").hidden = DEMO;
   openIdx = null;
@@ -1567,6 +1585,7 @@ function build() {
 // 처음 열 때: 휴대폰 기록 → 센터 기록을 합친 뒤, 주 횟수·목적이 있으면 일지, 없으면 입력 화면
 function boot() {
   if (fromLink && PREP_CLOSED.includes(fromLink.token)) return blocked(true);
+  if (trialOver()) return blocked("trial");
   R = load();
   if (!SERVER) return ready();
   $("hName").textContent = (P.name || "") + " 회원님";
@@ -2001,6 +2020,8 @@ function xmasOn() {
 function xmasOff() { document.documentElement.classList.remove("xmas"); document.querySelectorAll(".xlights,.xscene,.xday,.xsnow,.xflake").forEach(x => x.remove()); }
 xmasOn();
 boot();
+// 일지를 켜 둔 채 기한이 지나도 다시 보면 닫혀요
+if (TRIAL_END) { const chk = () => { if (trialOver() && !window.TRIO_BLOCKED) blocked("trial"); }; setInterval(chk, 60000); document.addEventListener("visibilitychange", chk); }
 
 // ---------- 홈 화면 앱 (GitHub 주소에서만) ----------
 (function () {
