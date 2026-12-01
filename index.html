@@ -165,6 +165,9 @@
   .setsel{font-family:inherit;font-size:12px;color:var(--sub);margin-left:6px;white-space:nowrap} .setsel select{font:inherit;padding:1px 2px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink,inherit)}
   .vbadge{font-size:11px;font-weight:600;color:#fff;background:#e5322d;border-radius:4px;padding:1px 5px;vertical-align:2px}
   .mapbtn{justify-self:start;margin:2px 0 4px;padding:7px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font:600 13px/1.2 inherit;cursor:pointer}
+  .exleft{flex:none;display:grid;gap:6px;width:64px}
+  .swap{width:64px;min-height:40px;padding:6px 2px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer}
+  .swapnote{font-size:12px;color:var(--sub);margin-top:2px}
   .mno{display:inline-block;min-width:22px;margin-right:5px;padding:2px 5px;border-radius:6px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;vertical-align:1px} .mno ~ .vbadge{display:inline-block;white-space:nowrap}
   .pin{display:block;margin-top:6px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font:600 13px/1.2 inherit;white-space:nowrap;cursor:pointer}
   .mapbtn[hidden]{display:none}
@@ -686,10 +689,10 @@
     ["하체", ["legpress", "pendulum", "hacksq", "legext", "legcurl", "hipthrust", "abduct", "adduct", "bbsquat", "smithsq", "bbrdl", "rdl", "lunge", "goblet", "calf"]],
     ["팔·복근", ["curl", "dbcurl", "pushdown", "kickback", "plank", "sideplank", "deadbug", "birddog"]],
   ];
-  const baseOf = id => String(id).replace(/_(b|x\d+)$/, "");
+  const baseOf = id => String(id).replace(/_(b|x\d+|s\d+)$/, "");
   function machineInfo(id) {
     const b = baseOf(id), e = EX[b]; if (!e) return null;
-    const v = id === b ? null : variants(b).find(x => x.id === id); if (id !== b && !v) return null;
+    const v = id === b ? null : variants(b).concat(swapOnly(b)).find(x => x.id === id); if (id !== b && !v) return null;
     return { id, base: b, n: v ? v.n : e.n, img: v ? v.img || "" : PHOTO[b] || FW_IMG[b] || "", vid: v ? VIDEO[id] || v.vid || "" : VIDEO[b] || "", eq: v ? v.eq || e.eq : e.eq, part: e.part, core: !!e.kind, stand: !!(v && v.stand), side: !!(v && v.side), cue: (v && v.cue) || e.cue };
   }
   function catalog() {
@@ -697,6 +700,39 @@
       .filter((x, i, L) => L.findIndex(y => y.n === x.n) === i) }));
   }
   const LOWER = new Set(CAT_PARTS.find(c => c[0] === "하체")[1]);
+  const startTipOf = (e, sx) => e.eq === "plate" ? "원판 없이 기구만으로 1세트 해보고, 쉬우면 가벼운 원판(5kg)부터 끼우기 (적을 때는 끼운 원판 무게 합계)"
+      : e.eq === "bar" ? "빈 바(20kg)로 1세트 해보고 양쪽에 같은 원판 끼우기 (적을 때는 바 포함 전체 무게)"
+      : e.eq === "smith" ? "바만으로 1세트 해보고 양쪽에 같은 원판 끼우기 (적을 때는 끼운 원판 무게 합계)"
+      : e.eq === "machine" || e.eq === "cable" ? "가장 가벼운 칸에서 1세트 해보고, 쉬우면 한 칸씩 올리기"
+      : e.eq === "db" ? "덤벨 " + e.st[sx] + "에서 시작 (참고)" : e.kind ? "맨몸" : "맨몸으로 시작";
+  // ---------- 🔄 사람이 쓰고 있을 때 바꿀 기구 ----------
+  // 같은 운동으로 묶은 기구(variants)만 나와요. SWAP_ONLY는 🔄에서만 쓰는 기구예요.
+  // ⚠️ SWAP_ONLY의 기구를 EXTRA로 옮기면 모든 회원의 2개월차 이후 기구 순서가 바뀌어요.
+  const SWAP_ONLY = {
+    abduct: [{ n: "싸이벡스 힙어브덕션&어덕션", eq: "machine", img: "unknown_12.jpg", cue: "다리를 바깥으로 벌리는 쪽(힙어브덕션)으로 쓰기. 상체를 등받이에 고정하고 천천히 벌린 뒤 3초 동안 모으기" }],
+  };
+  const swapOnly = b => (SWAP_ONLY[b] || []).map((x, j) => Object.assign({ id: b + "_s" + (j + 1) }, x));
+  // base = 그날 원래 루틴, e = 바꾸려는 원래 운동. 그날 루틴에 이미 있는 기구와 60세 이상·무릎 부담 회원의 서서 하는 기구는 빼요.
+  function swapOptions(pg, base, e) {
+    if (!e || e.core || !EX[baseOf(e.id)] || e.eq === "body") return [];
+    const b = baseOf(e.id), used = base.map(x => x.n);
+    return variants(b).concat(swapOnly(b)).map(v => machineInfo(v.id)).filter(m => m && m.id !== e.id && !used.includes(m.n) && !(pg.lowImpact && m.stand));
+  }
+  // 기록의 R[회차].sw = {원래 기구 id: 바꾼 기구 id}를 그 회차에만 적용해요. 바꾼 기구의 id로 기록해서 무게가 섞이지 않아요.
+  function applySwaps(pg, R) {
+    pg.sessions.forEach(s => {
+      s.base = s.base || s.ex;
+      const sw = (R && R[s.idx] && R[s.idx].sw) || {}, ids = s.base.map(x => x.id);
+      s.ex = s.base.map(e => {
+        const m = sw[e.id] && sw[e.id] !== e.id ? machineInfo(sw[e.id]) : null;
+        if (!m || e.core || m.base !== baseOf(e.id) || ids.includes(m.id)) return e;
+        const side = " (좌우 각각)", pres = String(e.pres).replace(side, "") + (m.side ? side : "");
+        return Object.assign({}, e, { id: m.id, n: m.n, eq: m.eq, img: m.img, vid: m.vid, cue: m.cue, pres, more: "",
+          start: startTipOf(Object.assign({}, EX[m.base], { eq: m.eq }), pg.member.sex === "F" ? 0 : 1), swapFrom: e.id, swapFromName: e.n });
+      });
+    });
+    return pg;
+  }
   function make(input) {
     const p = Object.assign({}, input);
     p.name = (p.name || "").trim() || "회원";
@@ -777,11 +813,7 @@
     const cardioWhat = lowImpact ? "실내 자전거 또는 러닝머신 경사 걷기 (무릎 부담이 적어요)"
       : p.goal === "다이어트" ? "러닝머신 빠르게 걷기·가벼운 조깅, 스텝밀, 자전거 중 편한 것"
       : "러닝머신, 자전거, 스텝밀 중 편한 것";
-    const startTip = e => e.eq === "plate" ? "원판 없이 기구만으로 1세트 해보고, 쉬우면 가벼운 원판(5kg)부터 끼우기 (적을 때는 끼운 원판 무게 합계)"
-      : e.eq === "bar" ? "빈 바(20kg)로 1세트 해보고 양쪽에 같은 원판 끼우기 (적을 때는 바 포함 전체 무게)"
-      : e.eq === "smith" ? "바만으로 1세트 해보고 양쪽에 같은 원판 끼우기 (적을 때는 끼운 원판 무게 합계)"
-      : e.eq === "machine" || e.eq === "cable" ? "가장 가벼운 칸에서 1세트 해보고, 쉬우면 한 칸씩 올리기"
-      : e.eq === "db" ? "덤벨 " + e.st[sx] + "에서 시작 (참고)" : e.kind ? "맨몸" : "맨몸으로 시작";
+    const startTip = e => startTipOf(e, sx);
     // 상급자 직접 짠 루틴: [{from: 회차, days: [{t, ex:[id…]}…]}]. 주 횟수와 날 수가 같고 기구가 하나 이상인 날만 써요.
     const okDays = L => Array.isArray(L) && L.length === p.freq && L.every(d => d && Array.isArray(d.ex) && d.ex.filter(id => machineInfo(id)).length);
     const customs = pro ? (Array.isArray(p.customs) ? p.customs : []).filter(c => c && (c.days === null || okDays(c.days))).map(c => ({ from: Math.max(1, +c.from || 1), days: c.days })).sort((x, y) => x.from - y.from) : [];
@@ -1236,7 +1268,7 @@
     return o;
   }
 
-  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo };
+  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps };
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -1512,6 +1544,7 @@ function celebrate(lv) {
 }
 function build() {
   pg = TRIO_PROGRAM.make(Object.assign({}, P, { customs: myCustoms() }));
+  TRIO_PROGRAM.applySwaps(pg, R);
   if (DEMO) ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => $(k).value = P[k] ?? "");
   $("hName").textContent = pg.member.name + " 회원님 운동 일지";
   $("hSub").textContent = (pg.month > 1 ? pg.month + "개월차" + (pg.mtheme ? "(" + pg.mtheme + ")" : "") + " · " : "") + pg.member.goal + " · 주 " + pg.member.freq + "회 · " + (pg.start ? md(pg.start) + " ~ " + md(pg.end) : "4주") + (DEMO ? " · 체험판" : "");
@@ -1613,7 +1646,7 @@ document.addEventListener("click", ev => {
   f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.vid) + "?autoplay=1&playsinline=1&rel=0";
   b.replaceWith(f);
 });
-/*위치표 시작*/const SPOT = {"바디마스터 백익스텐션":"1","싸이벡스 어시스트 스탠딩풀업":"2","싸이벡스 프레스티지 펙덱플라이":"3","짐80 렛풀다운":"4","라이프휘트니스 렛풀다운":"5","이카리안 펙덱플라이":"6","아틀란티스 체스트프레스":"7","너틸러스 니트로 시티드 체스트프레스":"9","너틸러스 니트로 풀다운":"10","너틸러스 니트로 숄더프레스":"11","너틸러스 니트로 인클라인체스트프레스":"12","싸이벡스 VR1 멀티로우":"13","프라임 체스트프레스":"15","짐레코 시티드 체스트프레스":"17","해머스트랭스 MTS 인클라인체스트프레스":"18","싸이벡스 사이드레터럴레이즈머신":"20","짐80 풀오버":"21","싸이벡스 체스트프레스":"22","짐80 넥프레스":"23","파나타 디클라인체스트프레스":"24","싸이벡스 숄더프레스":"26","짐레코 T바로우":"27","해머스트랭스 레터럴로우":"28","짐80 T바로우":"29","아스날 숄더프레스":"30","짐80 사이드레터럴 레이즈머신":"31","싸이벡스 프레스티지 시티드로우":"32","싸이벡스 프레스티지 렛풀다운":"33","해머스트랭스 프론트풀다운":"34","해머스트랭스 MTS 하이로우":"35","짐80 로우로우":"36","부티빌더 스탠딩 힙어브덕션":"37","부티빌더 힙쓰러스트":"38","몬스터글루트":"39","짐80 파워로우":"40","짐80 멀티롱풀":"41","싸이벡스 프레스티지 레그익스텐션":"42","짐80 시그넘 이너타이 (힙어덕션)":"43","짐80 시그넘 레그익스텐션":"44","짐80 시그넘 시티드레그컬":"46","왓슨 힙어브덕션":"47","싸이벡스 파워레그프레스":"50","싸이벡스 수직레그프레스":"51","짐80 이너체스트프레스":"52","짐80 스쿼트프레스":"53","짐80 펜듈럼스쿼트":"54","짐80 파워레그프레스":"55","짐80 닐링 레그컬":"56","싸이벡스 핵스쿼트":"57","짐80 핵스쿼트":"58","스트라이브 프리처컬":"67","이카리안 펙덱 (리어델토이드)":"6","스미스머신 스쿼트":"61,62"}, SPOT_EQ = {"smith":"61,62","cable":"59,60","db":"D","bar":"F"};/*위치표 끝*/
+/*위치표 시작*/const SPOT = {"바디마스터 백익스텐션":"1","싸이벡스 어시스트 스탠딩풀업":"2","싸이벡스 프레스티지 펙덱플라이":"3","짐80 렛풀다운":"4","라이프휘트니스 렛풀다운":"5","이카리안 펙덱플라이":"6","아틀란티스 체스트프레스":"7","너틸러스 니트로 시티드 체스트프레스":"9","너틸러스 니트로 풀다운":"10","너틸러스 니트로 숄더프레스":"11","너틸러스 니트로 인클라인체스트프레스":"12","싸이벡스 VR1 멀티로우":"13","프라임 체스트프레스":"15","짐레코 시티드 체스트프레스":"17","해머스트랭스 MTS 인클라인체스트프레스":"18","싸이벡스 사이드레터럴레이즈머신":"20","짐80 풀오버":"21","싸이벡스 체스트프레스":"22","짐80 넥프레스":"23","파나타 디클라인체스트프레스":"24","싸이벡스 숄더프레스":"26","짐레코 T바로우":"27","해머스트랭스 레터럴로우":"28","짐80 T바로우":"29","아스날 숄더프레스":"30","짐80 사이드레터럴 레이즈머신":"31","싸이벡스 프레스티지 시티드로우":"32","싸이벡스 프레스티지 렛풀다운":"33","해머스트랭스 프론트풀다운":"34","해머스트랭스 MTS 하이로우":"35","짐80 로우로우":"36","부티빌더 스탠딩 힙어브덕션":"37","부티빌더 힙쓰러스트":"38","몬스터글루트":"39","짐80 파워로우":"40","짐80 멀티롱풀":"41","싸이벡스 프레스티지 레그익스텐션":"42","짐80 시그넘 이너타이 (힙어덕션)":"43","짐80 시그넘 레그익스텐션":"44","싸이벡스 힙어브덕션&어덕션":"45","짐80 시그넘 시티드레그컬":"46","왓슨 힙어브덕션":"47","싸이벡스 파워레그프레스":"50","싸이벡스 수직레그프레스":"51","짐80 이너체스트프레스":"52","짐80 스쿼트프레스":"53","짐80 펜듈럼스쿼트":"54","짐80 파워레그프레스":"55","짐80 닐링 레그컬":"56","싸이벡스 핵스쿼트":"57","짐80 핵스쿼트":"58","스트라이브 프리처컬":"67","이카리안 펙덱 (리어델토이드)":"6","스미스머신 스쿼트":"61,62"}, SPOT_EQ = {"smith":"61,62","cable":"59,60","db":"D","bar":"F"};/*위치표 끝*/
 // 2026-11-30 원장님 확인 후 배치도를 회원에게 열었어요 (체험판은 제외). 다음 새 기능은 원장님 일지에서 먼저: fromLink.name === "황의현" (비밀키는 절대 넣지 않아요)
 const PREVIEW = !DEMO;
 $("mapBtn").hidden = !PREVIEW;
@@ -1643,7 +1676,7 @@ document.addEventListener("click", ev => {
 });
 const imgSrc = e => /^(https?:|data:)/.test(e.img) ? e.img : TRIO_PROGRAM.LOG_URL + "img/" + e.img;
 // 운동 이름 왼쪽에 기구 사진을 항상 보여 줌 (누르면 설명이 펼쳐짐)
-const thumbHtml = e => e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onclick="this.parentNode.querySelector('details').toggleAttribute('open')" onerror="this.remove()">` : "";
+const thumbHtml = e => e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onclick="this.closest('.exname').querySelector('details').toggleAttribute('open')" onerror="this.remove()">` : "";
 function howto(e) {
   const img = e.img ? `<img class="exImg" src="${esc(imgSrc(e))}" alt="${esc(e.n)}" loading="lazy" onerror="this.remove()">` : "";
   const vid = e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : "";
@@ -1662,16 +1695,41 @@ function fillSets(idx, id) {
   for (let i = 0; i < n; i++) { const st = r.sets[i] = r.sets[i] || {}; if (st.w === undefined || st.w === "") st.w = base; if (!st.r) st.r = REPS.includes(R0) ? R0 : 12; }
   setTop(r);
 }
+// ---------- 🔄 다른 사람이 쓰고 있을 때 같은 운동의 다른 기구로 바꾸기 (그 회차에만) ----------
+// 원장님 확인 전이라 원장님 일지에서만 보여요. 초보 회원에게 열 때: return PREVIEW && (!pg.adv || fromLink.name === "황의현");
+const swapOn = () => !!fromLink && fromLink.name === "황의현";
+const hasRec = r => !!r && Object.entries(r).some(([k, v]) => k === "sets" ? (v || []).some(x => x && (x.r || (x.w !== undefined && x.w !== ""))) : v !== undefined && v !== null && v !== "" && v !== false);
+// 바꿀 수 있는 순서: 원래 기구 → 바꿀 기구들 → 다시 원래 기구. 무게나 체크를 적었으면 바꿀 수 없어요.
+function swapNext(s, e) {
+  const c = current();
+  if (!swapOn() || READONLY || !c || c.idx !== s.idx || doneToday() || hasRec(R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id])) return null;
+  const orig = s.base.find(x => x.id === (e.swapFrom || e.id)), L = TRIO_PROGRAM.swapOptions(pg, s.base, orig);
+  if (!L.length) return null;
+  const all = [orig].concat(L), i = all.findIndex(x => x.id === e.id);
+  return { orig, to: all[(i + 1) % all.length] };
+}
+const swapHtml = (s, e) => { const n = swapNext(s, e); return n ? `<button type="button" class="swap" data-swap="${s.idx}|${esc(n.orig.id)}" aria-label="${esc(e.n)} 대신 ${esc(n.to.n)}(으)로 바꾸기">🔄 교체</button>` : ""; };
+$("out").addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-swap]"); if (!b) return;
+  const [si, oid] = b.dataset.swap.split("|"), s = pg.sessions.find(x => x.idx === +si), e = s && s.ex.find(x => (x.swapFrom || x.id) === oid), n = e && swapNext(s, e);
+  if (!n) return;
+  const S = R[si] = R[si] || {}, sw = S.sw = S.sw || {};
+  if (n.to.id === oid) delete sw[oid]; else sw[oid] = n.to.id;
+  if (!Object.keys(sw).length) delete S.sw;
+  save(); render();
+  const nb = [...document.querySelectorAll("[data-swap]")].find(x => x.dataset.swap === si + "|" + oid); if (nb) nb.focus({ preventScroll: true });
+  toast(n.to.id === oid ? "원래 기구로 돌아왔어요" : "오늘만 바꿨어요: " + n.to.n);
+});
 function rowsHtml(s, cells, editable) {
   return s.ex.map(e => {
-    const c = cells[e.id], rec = c.rec || {};
+    const c = cells[e.id], rec = c.rec || {}, sb = editable ? swapHtml(s, e) : "";
     const myS = !c.core && pg.adv && rec.s ? +rec.s : 0, myR = !c.core && pg.adv && rec.r ? +rec.r : 0;
     let pres = myS ? String(e.pres).replace(/^\d+세트/, myS + "세트") : e.pres;
     if (myR) pres = String(pres).replace(/×[\d~]+회/, "×" + myR + "회");
     const [defS, defR] = presDef(e);
     const opt =(L, v) => L.map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
     const setSel = !c.core && pg.adv ? ` <label class="setsel">세트 <select data-s="${s.idx}" data-e="${e.id}" data-k="s" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 수">${opt([1, 2, 3, 4, 5, 6, 7, 8], myS || defS)}</select></label>` : "";
-    const name = `<div class="exname">${thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details><div class="ps">${esc(pres)}${setSel}${pinHtml(e)}</div></div></div>`;
+    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${pinHtml(e)}</div></div></div>`;
     if (c.core) {
       const d = R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d;
       return `<div class="exrow"><div>${name}</div><span class="hint">맨몸</span>
@@ -1721,6 +1779,7 @@ function sessionCard(s, cells, isToday) {
 }
 
 function render() {
+  TRIO_PROGRAM.applySwaps(pg, R);
   const cells = plan(), cur = current(), ld = lastDone();
   if ($("infoEdit")) $("infoEdit").hidden = !!READONLY;
   const doneN = pg.sessions.filter(s => R[s.idx] && R[s.idx].done).length;
