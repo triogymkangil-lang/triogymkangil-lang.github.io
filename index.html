@@ -312,7 +312,7 @@
 <body>
 <main>
   <header>
-    <div class="eyebrow">TRIO GYM · 내 운동 일지</div>
+    <div class="eyebrow" id="hEye">TRIO GYM · 내 운동 일지</div>
     <h1 id="hName">운동 일지</h1>
     <p class="sub" id="hSub"></p>
   </header>
@@ -1910,7 +1910,7 @@ function homeHtml(cur) {
       <span class="htxt"><span class="htag">${tag}</span><b>${title}</b><span class="hdesc">${desc}</span>${now ? `<span class="hnow">${esc(now)}</span>` : ""}</span>
       <span class="harrow" aria-hidden="true">→</span></button>`;
   return `<section class="home" aria-label="메뉴">
-    <div class="hhead"><span class="eyebrow">TRIO GYM · AI 코치</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
+    <div class="hhead"><span class="eyebrow">운동친구 트리오 · AI 코치</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
     ${dietOn() ? card("diet", "🥗", "AI 식단", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "AI 운동 루틴", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "머신 가이드", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
@@ -1947,7 +1947,9 @@ function build() {
   pg = TRIO_PROGRAM.make(Object.assign({}, P, { customs: myCustoms() }));
   TRIO_PROGRAM.applySwaps(pg, R);
   if (DEMO) ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => $(k).value = P[k] ?? "");
-  $("hName").textContent = pg.member.name + " 회원님 운동 일지";
+  // 원장님 12/07: 첫 화면 메뉴가 있으면 이름을 "운동친구 트리오"로
+  $("hName").textContent = pg.member.name + (homeOn() ? " 회원님 운동친구 트리오" : " 회원님 운동 일지");
+  if ($("hEye")) $("hEye").textContent = homeOn() ? "TRIO GYM · 운동친구 트리오" : "TRIO GYM · 내 운동 일지";
   $("hSub").textContent = (pg.month > 1 ? pg.month + "개월차" + (pg.mtheme ? "(" + pg.mtheme + ")" : "") + " · " : "") + pg.member.goal + " · 주 " + pg.member.freq + "회 · " + (pg.start ? md(pg.start) + " ~ " + md(pg.end) : "4주") + (DEMO ? " · 체험판" : "") + (TRIAL_END ? " · " + md(TRIAL_END) + "까지 체험" : "");
   $("setupBox").hidden = true; $("progPanel").hidden = false; $("out").hidden = false;
   $("simBox").hidden = !DEMO; $("demoForm").hidden = !DEMO; $("moveBox").hidden = SERVER; $("infoBox").hidden = DEMO;
