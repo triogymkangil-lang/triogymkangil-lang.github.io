@@ -213,6 +213,7 @@
   #restBar .rbtns{display:flex;gap:6px}#restBar button{white-space:nowrap;padding:8px 10px;border-radius:10px;border:0;background:#3a3a3c;color:#fff;font:600 13px/1 inherit}#restBar.go{background:#1f9d5c}
   .bp{margin-top:10px;padding:10px;border-radius:10px;background:var(--soft)}.bpin{display:flex;align-items:flex-end;gap:6px;margin-top:6px}.bpin label{display:grid;gap:2px;font-size:12px;flex:1;min-width:0}.bpin input{width:100%;font-size:16px}
   .bpres{margin-top:8px;padding:8px 10px;border-left:4px solid;border-radius:6px;background:#fff;font-size:13.5px;line-height:1.5}
+  .hrtip{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink,#1d1d1f);background:#fff;border-radius:8px;padding:8px 10px}
   #dietDlg,#ibDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
   #ibDlg .mbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
   .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
@@ -2161,6 +2162,11 @@ function bpLevel(s) {
   if (S < 90 || D < 60) return { lv: "low", t: "낮은 편", rest: 15, c: "#3b82f6", msg: "어지러우면 바로 멈추고 앉아 쉬어요. 물을 마시고 천천히 일어나요." };
   return { lv: "ok", t: "정상", rest: 0, c: "#1f9d5c", msg: "좋아요! 계획대로 운동해요." };
 }
+// 💡 혈압을 모르는 분을 위한 심박수 TIP (최대 심박수 = 208 − 0.7 × 나이, 생성기의 pg.hr과 같은 공식)
+const hrTip = () => pg.hr ? `<div class="hrtip"><b>💡 TIP</b> 혈압을 모르면 비워 두셔도 돼요. 운동 강도는 맥박으로도 볼 수 있어요.<br>
+  내 최대 심박수는 약 <b class="num">${pg.hr.max}회</b> (나이 ${pg.member.age}세 기준)<br>
+  · 가볍게 (유산소·준비운동): <b class="num">${pg.hr.easy}회</b><br>· 힘차게 (근력·인터벌): <b class="num">${pg.hr.hard}회</b><br>
+  <span class="hint">운동 중 맥박이 최대 심박수에 가까우면 쉬어 주세요.</span></div>` : "";
 const bpDown = s => !!bpLevel(s).down;
 function bpHtml(s) {
   if (!bpOn() || READONLY) return "";
@@ -2170,7 +2176,7 @@ function bpHtml(s) {
     <div class="bpin"><label>위(수축기)<input type="number" inputmode="numeric" min="60" max="260" data-bp="s" data-bps="${s.idx}" value="${esc(b.s || "")}" placeholder="120" ${dis}></label><span>/</span>
       <label>아래(이완기)<input type="number" inputmode="numeric" min="30" max="160" data-bp="d" data-bps="${s.idx}" value="${esc(b.d || "")}" placeholder="80" ${dis}></label>
       <label>맥박<input type="number" inputmode="numeric" min="30" max="220" data-bp="p" data-bps="${s.idx}" value="${esc(b.p || "")}" placeholder="선택" ${dis}></label></div>
-    ${L.lv ? `<div class="bpres" style="border-color:${L.c}"><b style="color:${L.c}">${esc(L.t)}</b> <span class="num">${b.s}/${b.d}</span><br>${esc(L.msg + pulse)}</div>` : `<p class="hint" style="margin:6px 0 0">혈압에 맞춰 오늘 무게와 쉬는 시간을 자동으로 맞춰 드려요.</p>`}</div>`;
+    ${L.lv ? `<div class="bpres" style="border-color:${L.c}"><b style="color:${L.c}">${esc(L.t)}</b> <span class="num">${b.s}/${b.d}</span><br>${esc(L.msg + pulse)}</div>` : `<p class="hint" style="margin:6px 0 0">혈압에 맞춰 오늘 무게와 쉬는 시간을 자동으로 맞춰 드려요.</p>`}${hrTip()}</div>`;
 }
 document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || !t.dataset.bp || !bpOn() || READONLY) return;
