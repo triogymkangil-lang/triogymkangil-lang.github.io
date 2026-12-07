@@ -176,6 +176,17 @@
   .memo.last{background:var(--soft);border-style:solid}
   .memoat{margin-top:4px;font-size:12px}
   .panel .memo, .panel .memo.last{display:block !important;width:auto}
+  .panel.diet{display:block !important}
+  .diet .kcal{font-size:15px;margin:2px 0 8px}.diet .kcal b{font-size:30px;font-weight:800}
+  .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
+  .diet .mac i{display:block;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.diet .mac i b{display:block;height:100%}
+  .diet .mac span:last-child{text-align:right}
+  .diet .meal{margin:10px 0 4px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:13.5px;line-height:1.5}
+  .diet ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
+  .diet .dday{margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .diet .dday.on{border-color:var(--accent,#ff6a1a)}
+  .diet .dday summary{font-weight:700;font-size:14px;cursor:pointer}
+  .diet .dday div{font-size:13.5px;line-height:1.5;margin-top:4px}.diet .dday div b{display:inline-block;width:34px;color:var(--sub)}
   .panel .memo > label, .panel .memo > textarea, .panel .memo > div, .panel .memo > p, .panel .memo > b{display:block !important;width:100% !important;box-sizing:border-box;flex:none !important}
   .panel .memo .hint{display:block;font-weight:400}
   .mno{display:inline-block;min-width:22px;margin-right:5px;padding:2px 5px;border-radius:6px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;vertical-align:1px} .mno ~ .vbadge{display:inline-block;white-space:nowrap}
@@ -986,6 +997,60 @@
     };
   }
 
+  // ---------- 🍚 식단 계산 (2026-12-07, 원장님 일지에서 먼저) ----------
+  // make()의 결과(pg)를 받아 계산만 해요. make()는 바꾸지 않아서 루틴에는 영향이 없어요.
+  // 기초대사량: 인바디 체지방률이 있으면 제지방량으로(Katch-McArdle), 없으면 키·체중·나이로(Mifflin-St Jeor)
+  function dietPlan(pg) {
+    const m = (pg && pg.member) || {}, a = pg.analysis || {}, w = num(m.weight), h = num(m.height), age = num(m.age);
+    if (!w) return null;
+    let bmr, how;
+    if (a.lbm) { bmr = 370 + 21.6 * a.lbm; how = "인바디 제지방량 " + a.lbm + "kg 기준"; }
+    else if (h && age) { bmr = 10 * w + 6.25 * h - 5 * age + (m.sex === "F" ? -161 : 5); how = "키·체중·나이 기준"; }
+    else return null;
+    const act = r1(({ 2: 1.375, 3: 1.45, 4: 1.55, 5: 1.6 }[m.freq] || 1.45) - (pg.senior ? 0.05 : 0), 3);
+    const tdee = bmr * act, G = m.goal, fh = !!a.fatHigh;
+    let adj = G === "다이어트" ? (a.muscleLow && !fh ? -0.1 : fh ? -0.2 : -0.15) : G === "기초체력" ? (fh ? -0.1 : 0)
+      : G === "근력증진" ? (fh ? 0 : 0.05) : G === "벌크업" ? (fh || pg.senior ? 0.05 : 0.12) : G === "린매스업" ? (fh ? -0.05 : 0.05) : 0;
+    if (pg.senior) adj = Math.max(adj, -0.15);
+    let kcal = tdee * (1 + adj);
+    if (adj < 0) kcal = Math.max(kcal, bmr, m.sex === "F" ? 1200 : 1500); // 기초대사량보다 적게 먹지 않아요
+    kcal = Math.round(kcal / 10) * 10;
+    const P = pg.protein || Math.round(w * 1.2 / 10) * 10;
+    const F = Math.round(kcal * 0.25 / 9 / 5) * 5;
+    const C = Math.max(100, Math.round((kcal - P * 4 - F * 9) / 4 / 5) * 5);
+    const week = r1((kcal - tdee) * 7 / 7700, 1);
+    // 한 끼 양: 간식(벌크업은 2번)을 빼고 세 끼로 나눠요. 밥 1공기(210g) ≈ 탄수화물 70g
+    const snackN = G === "벌크업" ? 2 : 1, mP = (P - 15 * snackN) / 3, mC = (C - 25 * snackN) / 3;
+    const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+    const rice = clamp(Math.round(mC * 0.85 / 0.33 / 10) * 10, 70, 400), potato = clamp(Math.round(mC * 0.85 / 0.3 / 10) * 10, 80, 400);
+    const bowl = g => { const L = [[1 / 3, "1/3공기"], [0.5, "반 공기"], [2 / 3, "2/3공기"], [1, "1공기"], [4 / 3, "1공기 조금 넘게"], [1.5, "1공기 반"], [2, "2공기"]];
+      return L.reduce((b, x) => Math.abs(x[0] - g / 210) < Math.abs(b[0] - g / 210) ? x : b)[1]; };
+    const amt = per => clamp(Math.round((mP - 7) / per * 100 / 10) * 10, 60, 250);
+    const eggs = "달걀 " + clamp(Math.round((mP - 7) / 6), 2, 4) + "개";
+    const B = "밥 " + rice + "g(" + bowl(rice) + ")", Y = "고구마 " + potato + "g";
+    const pr = (n, per) => n + " " + amt(per) + "g";
+    const SN = ["그릭요거트 1통 + 바나나 1개", "우유 1팩 + 견과 한 줌", "삶은 달걀 2개 + 사과 반 개"];
+    const sn = i => SN[i % 3] + (snackN > 1 ? " / 자기 전: " + SN[(i + 1) % 3] : "");
+    const menu = [
+      ["월", B + " + " + eggs + " + 김·나물", B + " + " + pr("닭가슴살", 23) + " + 샐러드", B + " + " + pr("소고기(우둔·홍두깨)", 22) + " + 채소 볶음", sn(0)],
+      ["화", Y + " + " + eggs + " + 우유 1팩", "밖에서: 백반이나 비빔밥, 밥은 " + bowl(rice) + "만", B + " + " + pr("연어", 20) + " 구이 + 나물", sn(1)],
+      ["수", B + " + " + pr("두부", 9) + " + 김치", B + " + " + pr("돼지 안심", 22) + " + 쌈채소", B + " + " + pr("닭가슴살", 23) + " 채소 볶음", sn(2)],
+      ["목", Y + " + " + eggs, B + " + " + pr("고등어", 20) + " 구이 + 나물", B + " + " + pr("소고기(우둔·홍두깨)", 22) + " + 미역국", sn(0)],
+      ["금", B + " + " + eggs + " + 김·나물", "밖에서: 포케나 덮밥, 밥은 " + bowl(rice) + "만, 소스는 반만", B + " + " + pr("오징어·새우", 17) + " 볶음 + 채소", sn(1)],
+      ["토", B + " + " + eggs + " + 김치", B + " + " + pr("돼지 안심", 22) + " + 쌈채소", "먹고 싶은 것 1끼 (천천히 먹고, 단 음료와 술은 빼요)", sn(2)],
+      ["일", Y + " + 그릭요거트 1통 + " + eggs, B + " + " + pr("닭가슴살", 23) + " + 샐러드", B + " + " + pr("두부", 9) + " 된장찌개 + 달걀 1개", sn(0)],
+    ];
+    const notes = ["채소 반찬은 양 상관없이 매 끼 같이 먹어요"];
+    if (G === "다이어트") notes.push("배가 고프면 밥은 그대로 두고 채소와 단백질 반찬을 늘려요");
+    if (G === "벌크업") notes.push("간식을 하루 2번 먹어요 (운동 뒤 + 자기 전)");
+    if (G === "근력증진" || G === "벌크업" || G === "린매스업") notes.push("운동한 날은 운동 뒤 1시간 안에 간식이나 식사를 해요");
+    notes.push("보충제는 꼭 먹지 않아도 돼요. 식사로 단백질을 못 채운 날만 단백질 음료 1개(약 20g)",
+      "2주 동안 체중이 그대로이거나 너무 빨리 변하면 인포데스크에 말씀해 주세요. 다시 맞춰 드려요",
+      "숫자는 참고용이에요. 당뇨·신장 질환이 있거나 임신 중이면 꼭 의사와 상의해 주세요");
+    return { bmr: Math.round(bmr), tdee: Math.round(tdee), act, adj, kcal, P, F, C, week, how, snackN,
+      meal: B + " + 단백질 반찬 손바닥 1개(단백질 약 " + Math.round(mP) + "g) + 채소", menu, notes };
+  }
+
   const md = s => s ? (+s.slice(5, 7)) + "/" + (+s.slice(8, 10)) : "";
 
   // 회원 일지 링크. 구글 시트 일지(웹 앱)를 배포하면 그 주소(…/exec)로 이 줄만 바꾸면 돼요.
@@ -1300,7 +1365,7 @@
     return o;
   }
 
-  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, trialToken, trialEnd, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps };
+  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, trialToken, trialEnd, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps, dietPlan };
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -1570,6 +1635,31 @@ function bodyPanel() {
     <div class="eyebrow">내 몸 변화 · 레벨 ${lv + 1}</div><div class="lvname">${esc(L.n)}</div><p class="hint" style="margin:2px 0 0">${esc(L.d)}</p>
     <div class="lvbar"><i style="width:${pct}%"></i></div><span class="hint num">${nx ? "다음 레벨 '" + esc(nx.n) + "'까지 운동 " + (nx.at - tot) + "번" : "최고 레벨이에요!"} · 지금까지 ${tot}번 운동</span>
     <div class="badges">${badges().map(b => `<span class="badge ${b[1] ? "on" : ""}">${b[1] ? "🏅" : "🔒"} ${esc(b[0])}</span>`).join("")}</div></div></section>`;
+}
+// 🍚 식단 계산: 하루 칼로리·탄단지 g·한 끼 양·일주일 식단 예시. 2026-12-07 원장님 일지에서 먼저 (모두에게 열 때: const dietOn = () => PREVIEW;)
+const dietOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+function dietPanel() {
+  const d = TRIO_PROGRAM.dietPlan(pg); if (!d) return "";
+  const M = [["탄수화물", d.C, d.C * 4, "#ffb21a"], ["단백질", d.P, d.P * 4, "#ff6a1a"], ["지방", d.F, d.F * 9, "#3b82f6"]], sum = M.reduce((t, x) => t + x[2], 0);
+  const pct = Math.round(Math.abs(d.adj) * 100), wi = (new Date().getDay() + 6) % 7;
+  const goalTxt = d.adj < 0 ? "하루 소비보다 " + pct + "% 적게" : d.adj > 0 ? "하루 소비보다 " + pct + "% 더" : "하루 소비만큼";
+  const wkTxt = d.week <= -0.05 ? "이대로 먹으면 일주일에 약 " + Math.abs(d.week) + "kg 빠지는 양이에요" : d.week >= 0.05 ? "이대로 먹으면 일주일에 약 " + d.week + "kg 늘어나는 양이에요" : "체중을 그대로 지키는 양이에요";
+  return `<section class="panel diet" aria-label="내 식단 계산">
+    <div class="eyebrow">🍚 내 하루 식단 · ${esc(pg.member.goal)}</div>
+    <div class="kcal num">하루 <b>${d.kcal.toLocaleString()}</b> kcal</div>
+    ${M.map(x => `<div class="mac"><span>${x[0]}</span><i><b style="width:${Math.round(x[2] / sum * 100)}%;background:${x[3]}"></b></i><span class="num"><b>${x[1]}g</b></span></div>`).join("")}
+    <div class="meal"><b>한 끼 기준</b><br>${esc(d.meal)}<br><span class="hint">${d.snackN > 1 ? "간식 하루 2번" : "간식 하루 1번"} (그릭요거트·우유·삶은 달걀 + 과일)</span></div>
+    <p class="hint" style="margin:6px 0 0">${esc(wkTxt)}</p>
+    <details class="fold"><summary>어떻게 계산했나요?</summary><ul>
+      <li>기초대사량 <b class="num">${d.bmr.toLocaleString()}kcal</b> (${esc(d.how)}): 가만히 있어도 쓰는 에너지</li>
+      <li>하루 소비 <b class="num">${d.tdee.toLocaleString()}kcal</b>: 주 ${pg.member.freq}회 운동하는 생활 기준 (기초대사량 × ${d.act})</li>
+      <li>${esc(pg.member.goal)} 목적이라 ${goalTxt} → <b class="num">${d.kcal.toLocaleString()}kcal</b>${d.adj < 0 ? " (기초대사량보다 적게는 안 먹어요)" : ""}</li>
+      <li>단백질은 체중과 목적에 맞춘 양, 지방은 칼로리의 25%, 나머지는 탄수화물로 채웠어요</li></ul></details>
+    <details class="fold"><summary>일주일 식단 예시</summary>
+      ${d.menu.map((r, i) => `<details class="dday ${i === wi ? "on" : ""}" ${i === wi ? "open" : ""}><summary>${r[0]}요일${i === wi ? " · 오늘" : ""}</summary>
+        ${[["아침", r[1]], ["점심", r[2]], ["저녁", r[3]], ["간식", r[4]]].map(x => `<div><b>${x[0]}</b>${esc(x[1])}</div>`).join("")}</details>`).join("")}
+      <p class="hint" style="margin:6px 0 0">메뉴는 예시예요. 같은 양이면 다른 고기·생선·두부로 바꿔도 돼요.</p></details>
+    <ul>${d.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
 }
 function celebrate(lv) {
   const L = LEVELS[lv], d = document.createElement("div"); d.className = "celebrate";
@@ -1870,6 +1960,7 @@ function render() {
   h += bodyPanel();
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
   if (cur) h += sessionCard(cur, cells[cur.idx], true);
+  if (dietOn()) h += dietPanel(); // 오늘 운동 아래에 둬요
 
   // 무게 변화표
   const hasW = id => pg.sessions.some(s => { const r = R[s.idx] && R[s.idx].ex && R[s.idx].ex[id]; return r && r.w !== undefined && r.w !== ""; });
