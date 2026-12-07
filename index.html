@@ -200,7 +200,14 @@
   .mrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
   .mrow summary{font-weight:700;cursor:pointer}.mnone{display:grid;place-items:center;background:var(--soft);font-size:22px}
   .mcat{margin-top:8px}.mcat > summary{font-weight:700}
-  #dietDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
+  .ibph{display:grid;gap:8px;margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}.ibph label{display:grid;gap:4px;font-size:14px}
+  .ibpick{justify-self:start;cursor:pointer}#sIbPrev{max-width:100%;max-height:320px;border-radius:8px;object-fit:contain;background:var(--soft)}
+  .ibgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .ibc{background:var(--soft);border-radius:12px;padding:8px;min-width:0}.ibc span{font-size:13px;color:var(--sub)}.ibc b{font-size:18px}.ibc small{font-size:12px;font-weight:600;margin-left:1px}
+  .ibd{font-size:12.5px;font-weight:700;color:var(--sub)}.ibd.good{color:#1f9d5c}.ibd.bad{color:#e5322d}.ibsvg{width:100%;height:auto;display:block;margin-top:4px}
+  .ibphbtn{padding:4px 8px}.mcue{margin-top:6px;font-size:13px;line-height:1.55;background:var(--soft);border-radius:8px;padding:6px 8px}.mrow .vbtn{margin-top:6px}
+  #dietDlg,#ibDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
+  #ibDlg .mbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
   .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
   .diet .mac i{display:block;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.diet .mac i b{display:block;height:100%}
   .diet .mac span:last-child{text-align:right}
@@ -351,6 +358,12 @@
         <label>체중 (kg)<input id="sW" type="number" inputmode="decimal" step="0.1" placeholder="예: 72.5"></label>
         <label>골격근량 (kg)<input id="sM" type="number" inputmode="decimal" step="0.1" placeholder="예: 30.2"></label>
         <label>체지방률 (%)<input id="sF" type="number" inputmode="decimal" step="0.1" placeholder="예: 24.8"></label>
+      </div>
+      <div id="ibPhotoBox" class="ibph" hidden>
+        <label>측정한 날<input id="sIbDate" type="date"></label>
+        <label class="btn ghost ibpick"><span id="sIbPhotoTxt">📷 인바디 결과지 사진 넣기</span><input id="sIbPhoto" type="file" accept="image/*" hidden></label>
+        <img id="sIbPrev" hidden alt="인바디 결과지 미리보기">
+        <p class="hint" style="margin:0">사진을 보면서 위 숫자를 적어 주세요. 저장할 때마다 인바디 변화 그래프에 쌓여요. 사진은 이 휴대폰에만 저장돼요.</p>
       </div></div>
     <div class="err" id="setupErr" aria-live="polite"></div>
     <button class="btn bigbtn" type="button" id="setupGo">내 4주 프로그램 만들기</button>
@@ -1797,7 +1810,6 @@ function dietPanel() {
       <li>물 하루 <b class="num">${d.water}L</b> 정도, 운동하는 날은 0.5L 더</li>
       ${d.supp.map(x => `<li><b>${esc(x[0])}</b>: ${esc(x[1])}</li>`).join("")}
       <li class="hint">보충제는 꼭 먹지 않아도 돼요. 식사가 먼저예요.</li></ul></details>
-    <button class="btn ghost" type="button" data-dietimg="1" style="margin-top:10px;width:100%">📷 식단표 사진으로 저장</button>
     <ul>${d.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
 }
 // 설정을 바꾸면 R._diet 에 저장하고 다시 계산해요
@@ -1908,7 +1920,8 @@ function homeHtml(cur) {
 function machineRow(e) {
   return `<div class="mrow">${e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onerror="this.remove()">` : `<span class="exThumb mnone">🏋️</span>`}
     <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>
-    <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div></div></div>`;
+    <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div>
+    ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
 function machineHtml(cur) {
   const today_ = cur && !doneToday() ? cur.ex.filter(e => !e.core) : [];
@@ -1917,7 +1930,7 @@ function machineHtml(cur) {
       <p class="hint" style="margin:4px 0 8px">어느 자리에 어떤 기구가 있는지 한눈에 볼 수 있어요.</p>
       <button type="button" class="btn" data-map="" style="width:100%">배치도 크게 보기</button></section>
     ${today_.length ? `<section class="panel"><h2 style="margin:0">오늘 내 루틴 기구 <span class="hint" style="font-weight:400">${cur.idx}회차 ${esc(cur.title)}</span></h2>
-      <p class="hint" style="margin:4px 0 4px">이름을 누르면 사용법과 영상이 나와요. 📍 위치를 누르면 배치도에서 자리를 보여 줘요.</p>${today_.map(machineRow).join("")}</section>` : ""}
+      <p class="hint" style="margin:4px 0 4px">기구마다 사용법과 영상이 있어요. 📍 위치를 누르면 배치도에서 자리를 보여 줘요.</p>${today_.map(machineRow).join("")}</section>` : ""}
     <section class="panel"><h2 style="margin:0">부위별 모든 기구</h2><p class="hint" style="margin:4px 0 4px">트리오짐에 있는 기구를 부위별로 모았어요.</p>
       ${CAT.filter(c => c.items.length).map(c => `<details class="fold mcat"><summary>${esc(c.t)} <span class="hint">${c.items.length}개</span></summary>${c.items.map(machineRow).join("")}</details>`).join("")}</section>`;
 }
@@ -1992,6 +2005,7 @@ function showSetup(edit, next) {
   $("setupGo").textContent = next ? (pg.month + 1) + "개월차 프로그램 만들기" : edit ? "저장하기" : "내 4주 프로그램 만들기";
   if (next) $("setupErr").textContent = "인바디를 새로 쟀으면 숫자를 바꿔 주세요. 목적·주 횟수·운동 수준도 바꿀 수 있어요.";
   $("setupCancel").hidden = !edit;
+  ibSetupShow();
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll(".opts").forEach(c => c.addEventListener("change", e => { if (e.target.name) setChip(e.target.name, e.target.value); }));
@@ -2004,10 +2018,12 @@ $("setupGo").onclick = () => {
   const bad = [height === null && "키", weight === null && "체중", smm === null && "골격근량", fat === null && "체지방률"].filter(Boolean);
   if (bad.length) { $("setupErr").textContent = bad.join(", ") + " 숫자를 다시 확인해 주세요."; return; }
   const first = !(+P.freq && P.goal);
+  const ibPrev = { w: P.weight, smm: P.smm, fat: P.fat, at: R._p && R._p.at };
   const now = new Date(), at = today + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
   R._p = Object.assign({}, R._p || {}, { sex, age: Math.round(age), height, weight, smm, fat, freq, goal, exp, start: (R._p && R._p.start) || (first ? today : P.start) || today, at });
   applyProfile(R._p);
   ["height", "weight", "smm", "fat"].forEach(k => { if (R._p[k] === "") P[k] = ""; });
+  ibRecord(ibPrev, { w: weight, smm, fat });
   if (NEXT) startNextMonth();
   build(); save(); window.scrollTo({ top: 0 });
   toast(NEXT ? pg.month + "개월차 프로그램이 만들어졌어요!" : first ? "내 4주 프로그램이 만들어졌어요!" : "정보를 저장했어요");
@@ -2023,6 +2039,103 @@ function renderInfo() {
   $("infoText").innerHTML = items.filter(x => x[1]).map(x => `<span><b>${x[0]}</b>${esc(x[1])}</span>`).join("");
   $("infoNote").textContent = doneCount(R) > 0 ? "인바디 숫자와 운동 수준은 언제든 고칠 수 있어요. 주 횟수·목적은 운동을 시작한 뒤에는 인포데스크에서 바꿔 드려요." : "첫 운동 전까지는 무엇이든 고칠 수 있어요.";
 }
+// ---------- 📈 인바디 기록·사진 (2026-12-07 원장님 일지에서 먼저 · 모두에게 열 때: const ibOn = () => PREVIEW;) ----------
+// 숫자 기록은 R._ib = [{d: 측정일, w: 체중, smm: 골격근량, fat: 체지방률, ph: 사진 있음}] (센터 시트에도 같이 올라가요)
+// 사진은 크기가 커서 이 휴대폰(IndexedDB)에만 저장해요. 센터로는 올라가지 않아요.
+const ibOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+let ibPhoto = null;
+const ibKey = d => key() + "|" + d;
+const ibDB = () => new Promise((ok, no) => { try { const r = indexedDB.open("trio_inbody", 1); r.onupgradeneeded = () => r.result.createObjectStore("ph"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+const ibPut = (d, url) => ibDB().then(db => new Promise((ok, no) => { const t = db.transaction("ph", "readwrite"); t.objectStore("ph").put(url, ibKey(d)); t.oncomplete = ok; t.onerror = () => no(t.error); }));
+const ibGet = d => ibDB().then(db => new Promise(ok => { const q = db.transaction("ph").objectStore("ph").get(ibKey(d)); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); })).catch(() => null);
+// 사진을 줄여서(긴 쪽 1400px, JPEG) 저장해요
+const shrink = file => new Promise((ok, no) => {
+  const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const s = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.75)); };
+  img.onerror = () => { URL.revokeObjectURL(u); no(); }; img.src = u;
+});
+$("sIbPhoto").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  shrink(f).then(u => { ibPhoto = u; const p = $("sIbPrev"); p.src = u; p.hidden = false; $("sIbPhotoTxt").textContent = "📷 다른 사진으로 바꾸기"; }, () => toast("사진을 열지 못했어요. 다시 골라 주세요"));
+});
+function ibSetupShow() {
+  $("ibPhotoBox").hidden = !ibOn(); if (!ibOn()) return;
+  $("sIbDate").value = today; $("sIbDate").max = today; ibPhoto = null; $("sIbPrev").hidden = true; $("sIbPhoto").value = ""; $("sIbPhotoTxt").textContent = "📷 인바디 결과지 사진 넣기";
+}
+const ibNum = v => v === "" || v == null || isNaN(+v) ? "" : +v;
+const ibDiff = (a, b) => ibNum(a.w) !== ibNum(b.w) || ibNum(a.fat) !== ibNum(b.fat) || ibNum(a.smm) !== ibNum(b.smm);
+// 정보를 저장할 때 인바디 숫자가 바뀌었거나 사진을 넣었으면 기록에 쌓아요 (같은 날은 고쳐 써요)
+function ibRecord(prev, cur) {
+  if (!ibOn()) return;
+  const dv = $("sIbDate").value, d = /^\d{4}-\d{2}-\d{2}$/.test(dv) && dv <= today ? dv : today;
+  const L = (Array.isArray(R._ib) ? R._ib : []).slice();
+  // 처음 쌓을 때는 예전 숫자도 한 번 넣어 둬요 (비교할 수 있게)
+  if (!L.length && ibNum(prev.w) && ibDiff(prev, cur)) { const pd = String(prev.at || "").slice(0, 10) || pg.start || ""; if (pd && pd < d) L.push({ d: pd, w: ibNum(prev.w), smm: ibNum(prev.smm), fat: ibNum(prev.fat) }); }
+  if (ibNum(cur.w)) {
+    const i = L.findIndex(x => x.d === d), last = L.filter(x => x.d !== d).at(-1);
+    if (i >= 0 || !last || ibDiff(last, cur) || ibPhoto) {
+      const e = { d, w: ibNum(cur.w), smm: ibNum(cur.smm), fat: ibNum(cur.fat) };
+      if (ibPhoto || (i >= 0 && L[i].ph)) e.ph = 1;
+      if (i >= 0) L[i] = e; else L.push(e);
+    }
+  }
+  L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  R._ib = L.slice(-60);
+  if (ibPhoto) { const u = ibPhoto; ibPut(d, u).catch(() => toast("사진을 휴대폰에 저장하지 못했어요")); }
+  ibPhoto = null;
+}
+// 그래프
+function ibSeries() {
+  const L = (Array.isArray(R._ib) ? R._ib : []).filter(x => +x.w > 0);
+  const pts = L.length ? L : +P.weight ? [{ d: String((R._p && R._p.at) || "").slice(0, 10) || pg.start || today, w: +P.weight, smm: P.smm, fat: P.fat }] : [];
+  return pts.map(x => { const w = +x.w, f = +x.fat || null, fk = f ? Math.round(w * f / 10) / 10 : null; return { d: x.d, ph: x.ph, w, fat: f, fk, lbm: fk != null ? Math.round((w - fk) * 10) / 10 : null }; });
+}
+function ibChart(S, k, unit, color) {
+  const P2 = S.filter(x => x[k] != null); if (!P2.length) return "";
+  const W = 200, H = 120, px = 18, top = 28, bot = 22, v = P2.map(x => x[k]);
+  let lo = Math.min(...v), hi = Math.max(...v); const pad_ = Math.max((hi - lo) * 0.25, k === "fat" ? 0.5 : 0.5); lo -= pad_; hi += pad_;
+  const X = i => P2.length === 1 ? W / 2 : px + i * (W - px * 2) / (P2.length - 1), Y = val => top + (hi - val) / (hi - lo) * (H - top - bot);
+  const lab = (i) => P2.length <= 6 || i === 0 || i === P2.length - 1;
+  return `<svg viewBox="0 0 ${W} ${H}" class="ibsvg" role="img" aria-label="${unit} 변화 그래프">
+    <line x1="${px}" x2="${W - px}" y1="${H - bot}" y2="${H - bot}" stroke="#e5e7eb"/>
+    ${P2.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${P2.map((x, i) => X(i).toFixed(1) + "," + Y(x[k]).toFixed(1)).join(" ")}"/>` : ""}
+    ${P2.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[k]).toFixed(1)}" r="${i === P2.length - 1 ? 5 : 4}" fill="${i === P2.length - 1 ? color : "#fff"}" stroke="${color}" stroke-width="2.5"/>
+      ${lab(i) ? `<text x="${X(i).toFixed(1)}" y="${(Y(x[k]) - 9).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1d1f">${fmt(x[k])}</text>
+      <text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="12.5" fill="#6b7280">${md(x.d)}</text>` : ""}`).join("")}
+  </svg>`;
+}
+function ibPanel() {
+  const S = ibSeries(); if (!S.length) return "";
+  const up = ["벌크업", "린매스업"].includes(pg.member.goal);
+  const M = [["체중", "w", "kg", up ? 1 : -1, "#3b82f6"], ["체지방량", "fk", "kg", -1, "#ff6a1a"], ["체지방률", "fat", "%", -1, "#e8590c"], ["제지방량", "lbm", "kg", 1, "#2bb673"]];
+  const card = ([t, k, u, good, color]) => {
+    const P2 = S.filter(x => x[k] != null); if (!P2.length) return `<div class="ibc"><span>${t}</span><p class="hint">체지방률을 넣으면 보여요</p></div>`;
+    const a = P2[0][k], b = P2.at(-1)[k], dlt = Math.round((b - a) * 10) / 10;
+    const tone = P2.length < 2 || dlt === 0 ? "" : (dlt > 0) === (good > 0) ? "good" : "bad";
+    return `<div class="ibc"><div class="row" style="justify-content:space-between;align-items:baseline"><span>${t}</span><b class="num">${fmt(b)}<small>${u}</small></b></div>
+      ${P2.length > 1 ? `<div class="ibd ${tone}">처음보다 ${dlt > 0 ? "▲ " + fmt(dlt) : dlt < 0 ? "▼ " + fmt(-dlt) : "그대로 "}${dlt ? u : ""}</div>` : ""}${ibChart(S, k, t, color)}</div>`;
+  };
+  return `<section class="panel ib" aria-label="인바디 변화">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📈 인바디 변화</h2>${READONLY ? "" : `<button type="button" class="btn ghost" data-ibedit="1">＋ 인바디 올리기</button>`}</div>
+    <p class="hint" style="margin:4px 0 0">${S.length > 1 ? S.length + "번 측정 · " + md(S[0].d) + " → " + md(S.at(-1).d) : "인바디를 새로 재고 '인바디 올리기'로 숫자와 사진을 넣으면, 올릴 때마다 그래프로 비교해 드려요."}</p>
+    <div class="ibgrid">${M.map(card).join("")}</div>
+    <details class="fold"><summary>측정 기록 모두 보기</summary><div class="tbl"><table><tr><th>날짜</th><th>체중</th><th>체지방량</th><th>체지방률</th><th>제지방량</th><th></th></tr>
+      ${S.slice().reverse().map(x => `<tr><td class="num">${md(x.d)}</td><td class="num">${fmt(x.w)}kg</td><td class="num">${x.fk != null ? fmt(x.fk) + "kg" : "-"}</td><td class="num">${x.fat != null ? fmt(x.fat) + "%" : "-"}</td><td class="num">${x.lbm != null ? fmt(x.lbm) + "kg" : "-"}</td>
+        <td>${x.ph ? `<button type="button" class="btn ghost ibphbtn" data-ibph="${esc(x.d)}" aria-label="${md(x.d)} 인바디 사진 보기">📷</button>` : ""}</td></tr>`).join("")}</table></div>
+      <p class="hint" style="margin:6px 0 0">체지방량 = 체중 × 체지방률, 제지방량 = 체중 − 체지방량으로 계산했어요. 사진은 올린 휴대폰에서만 볼 수 있어요.</p></details>
+  </section>`;
+}
+document.addEventListener("click", ev => {
+  const e1 = ev.target.closest && ev.target.closest("[data-ibedit]");
+  if (e1 && ibOn()) { showSetup(true); const b = $("ibPhotoBox"); if (b) setTimeout(() => $("sW").scrollIntoView({ block: "center" }), 50); return; }
+  const e2 = ev.target.closest && ev.target.closest("[data-ibph]"); if (!e2 || !ibOn()) return;
+  ibGet(e2.dataset.ibph).then(u => {
+    if (!u) { toast("사진은 올린 휴대폰에서만 볼 수 있어요"); return; }
+    let g = $("ibDlg"); if (!g) { g = document.createElement("dialog"); g.id = "ibDlg"; document.body.appendChild(g); }
+    g.innerHTML = `<div class="mbar"><b>${md(e2.dataset.ibph)} 인바디 결과지</b><button type="button">닫기</button></div><div style="overflow:auto;max-height:78vh"><img alt="인바디 결과지" style="width:100%;display:block"></div>`;
+    g.querySelector("img").src = u; g.querySelector("button").onclick = () => g.close(); g.showModal();
+  });
+});
 const current = () => pg.sessions.find(s => !(R[s.idx] && R[s.idx].done));
 const lastDone = () => pg.sessions.filter(s => R[s.idx] && R[s.idx].done).at(-1);
 
@@ -2220,6 +2333,7 @@ function render() {
   h += bodyPanel();
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
   if (cur) h += sessionCard(cur, cells[cur.idx], true);
+  if (ibOn()) h += ibPanel(); // 오늘 운동 아래
   if (dietOn() && !homeOn()) h += dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
 
   // 무게 변화표
