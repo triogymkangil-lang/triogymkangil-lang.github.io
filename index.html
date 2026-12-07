@@ -207,7 +207,7 @@
   .ibd{font-size:12.5px;font-weight:700;color:var(--sub)}.ibd.good{color:#1f9d5c}.ibd.bad{color:#e5322d}.ibsvg{width:100%;height:auto;display:block;margin-top:4px}
   .ibphbtn{padding:4px 8px}.mcue{margin-top:6px;font-size:13px;line-height:1.55;background:var(--soft);border-radius:8px;padding:6px 8px}.mrow .vbtn{margin-top:6px}
   .restrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}
+  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.restbtn.sm{padding:4px 8px;font-size:12px;margin-left:6px;white-space:nowrap}
   #restBar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;width:min(520px,calc(100vw - 20px));display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:#1d1d1f;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
   #restBar[hidden]{display:none}#restBar .rtop{display:grid;min-width:0}#restBar #restLeft{font-size:24px;font-family:var(--mono)}#restBar .rl{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #restBar .rbtns{display:flex;gap:6px}#restBar button{white-space:nowrap;padding:8px 10px;border-radius:10px;border:0;background:#3a3a3c;color:#fff;font:600 13px/1 inherit}#restBar.go{background:#1f9d5c}
@@ -2163,7 +2163,8 @@ function bpLevel(s) {
   return { lv: "ok", t: "정상", rest: 0, c: "#1f9d5c", msg: "좋아요! 계획대로 운동해요." };
 }
 // 💡 혈압을 모르는 분을 위한 심박수 TIP (최대 심박수 = 208 − 0.7 × 나이, 생성기의 pg.hr과 같은 공식)
-const hrTip = () => pg.hr ? `<div class="hrtip"><b>💡 TIP</b> 혈압을 모르면 비워 두셔도 돼요. 운동 강도는 맥박으로도 볼 수 있어요.<br>
+const hrTip = () => pg.hr ? `<div class="hrtip"><b>💡 TIP</b><br>· <b>위·아래 숫자</b>는 혈압계로만 잴 수 있어요. 계산으로는 알 수 없으니 혈압계가 없으면 비워 두셔도 돼요.<br>
+  · <b>맥박</b>은 손으로도 잴 수 있어요. 손목 엄지 쪽에 검지·중지를 대고 <b>15초 동안 센 숫자 × 4</b> 하면 돼요.<br>
   내 최대 심박수는 약 <b class="num">${pg.hr.max}회</b> (나이 ${pg.member.age}세 기준)<br>
   · 가볍게 (유산소·준비운동): <b class="num">${pg.hr.easy}회</b><br>· 힘차게 (근력·인터벌): <b class="num">${pg.hr.hard}회</b><br>
   <span class="hint">운동 중 맥박이 최대 심박수에 가까우면 쉬어 주세요.</span></div>` : "";
@@ -2188,19 +2189,31 @@ document.addEventListener("change", ev => {
   const L = bpLevel(pg.sessions.find(x => x.idx === +si)); if (L.lv) toast("혈압 " + L.t + (L.down ? " · 오늘 무게를 한 칸 내렸어요" : ""));
 });
 // 운동마다 쉬는 시간: 횟수가 적을수록(무거울수록) 길게. 하체 큰 근육·무게를 올린 날·60세 이상·혈압에 따라 더해요
-function restFor(s, e, c) {
-  if (e.core) return 30;
-  const rec = (R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id]) || {};
-  const reps = (pg.adv && +rec.r) || +((/×(\d+)/.exec(e.pres) || [])[1]) || 12;
+// 쉬는 시간: 그 세트에 적은 횟수와 무게로 계산해요 (적은 숫자를 바꾸면 쉬는 시간도 바로 바뀌어요)
+// 횟수가 적을수록(무거울수록) 길게 · 추천보다 무겁게 들면 더 길게 · 하체 큰 근육·60세 이상·혈압에 따라 더해요
+function restCalc(s, e, c, i) {
+  if (e.core) return { t: 30, why: ["맨몸 운동"] };
+  const rec = (R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id]) || {}, st = i != null && rec.sets ? rec.sets[i] || {} : {};
+  const reps = +st.r || (pg.adv && +rec.r) || +((/×(d+)/.exec(e.pres) || [])[1]) || 12;
+  const w = +(st.w !== undefined && st.w !== "" ? st.w : rec.w) || 0, why = [reps + "회"];
+  // 비교할 무게: 추천 무게 → 없으면 지난번에 든 무게 → 없으면 오늘 1세트 무게
+  let sug = (c && +c.sug) || 0, base = "추천";
+  if (!sug) { const ps = pg.sessions.filter(x => x.idx < s.idx).reverse().find(x => R[x.idx] && R[x.idx].ex && R[x.idx].ex[e.id] && +R[x.idx].ex[e.id].w > 0); if (ps) { sug = +R[ps.idx].ex[e.id].w; base = "지난번"; } }
+  if (!sug && i > 0 && rec.sets && rec.sets[0] && +rec.sets[0].w > 0) { sug = +rec.sets[0].w; base = "1세트"; }
   let t = reps <= 6 ? 150 : reps <= 9 ? 120 : reps <= 12 ? 90 : reps <= 15 ? 60 : 45;
-  if (/하체|허벅지|엉덩이|둔근/.test(e.part || "") && reps <= 12) t += 15;
-  if (c && c.tone === "up") t += 15;
-  if (pg.senior) t += 15;
-  t += bpLevel(s).rest;
-  return Math.min(210, t);
+  if (/하체|허벅지|엉덩이|둔근/.test(e.part || "") && reps <= 12) { t += 15; why.push("큰 근육"); }
+  if (sug && w > sug) { const big = (w - sug) / sug >= 0.1; t += big ? 30 : 15; why.push(base + "보다 " + fmt(Math.round((w - sug) * 10) / 10) + "kg 무거움"); }
+  else if (c && c.tone === "up") { t += 15; why.push("무게 올린 날"); }
+  if (pg.senior) { t += 15; why.push("60세 이상"); }
+  const bpr = bpLevel(s).rest; if (bpr) { t += bpr; why.push("혈압"); }
+  return { t: Math.min(210, t), why };
 }
-const restWhy = (s, e, c) => { const L = []; const reps = ((pg.adv && +(((R[s.idx] || {}).ex || {})[e.id] || {}).r) || +((/×(\d+)/.exec(e.pres) || [])[1]) || 12); L.push(reps + "회"); if (/하체|허벅지|엉덩이|둔근/.test(e.part || "") && reps <= 12) L.push("큰 근육"); if (c && c.tone === "up") L.push("무게 올린 날"); if (bpLevel(s).rest) L.push("혈압"); return L.join("·"); };
-const restBtn = (s, e, c) => { const t = restFor(s, e, c); return `<button type="button" class="restbtn" data-rest="${t}" data-restname="${esc(e.n)}" aria-label="${esc(e.n)} 세트 끝, ${t}초 쉬기">⏱ 세트 끝 · ${t >= 60 ? Math.floor(t / 60) + "분" + (t % 60 ? " " + t % 60 + "초" : "") : t + "초"} 쉬기</button><span class="hint restwhy">${esc(restWhy(s, e, c))}</span>`; };
+const restFor = (s, e, c, i) => restCalc(s, e, c, i).t;
+const restWhy = (s, e, c, i) => restCalc(s, e, c, i).why.join("·");
+const restTxt = t => t >= 60 ? Math.floor(t / 60) + "분" + (t % 60 ? " " + t % 60 + "초" : "") : t + "초";
+// 세트마다 붙는 작은 쉬기 버튼 (중급·상급)
+const restMini = (s, e, c, i) => { const r = restCalc(s, e, c, i); return `<button type="button" class="restbtn sm" data-rest="${r.t}" data-restname="${esc(e.n)} ${i + 1}세트" title="${esc(r.why.join("·"))}" aria-label="${esc(e.n)} ${i + 1}세트 끝, ${restTxt(r.t)} 쉬기 (${esc(r.why.join(", "))})">⏱ ${restTxt(r.t)}</button>`; };
+const restBtn = (s, e, c) => { const t = restFor(s, e, c); return `<button type="button" class="restbtn" data-rest="${t}" data-restname="${esc(e.n)}" aria-label="${esc(e.n)} 세트 끝, ${restTxt(t)} 쉬기">⏱ 세트 끝 · ${restTxt(t)} 쉬기</button><span class="hint restwhy">${esc(restWhy(s, e, c))}</span>`; };
 // 화면 아래에 따라다니는 휴식 타이머 (휴대폰을 껐다 켜도 남은 시간이 맞아요)
 let restT = null, restEnd = 0, restAC = null;
 function beep() { try { restAC = restAC || new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35].forEach(d => { const o = restAC.createOscillator(), g = restAC.createGain(); o.frequency.value = 880; o.connect(g); g.connect(restAC.destination); g.gain.setValueAtTime(0.2, restAC.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, restAC.currentTime + d + 0.25); o.start(restAC.currentTime + d); o.stop(restAC.currentTime + d + 0.26); }); } catch (e) {} }
@@ -2316,7 +2329,8 @@ $("out").addEventListener("click", ev => {
 function rowsHtml(s, cells, editable) {
   return s.ex.map(e => {
     const c = cells[e.id], rec = c.rec || {}, sb = editable ? swapHtml(s, e) : "";
-    const rb = editable && restOn() && current() && current().idx === s.idx && !doneToday() ? `<div class="restrow">${restBtn(s, e, c)}</div>` : "";
+    const restHere = editable && restOn() && current() && current().idx === s.idx && !doneToday();
+    const rb = restHere && !(pg.adv && !c.core) ? `<div class="restrow">${restBtn(s, e, c)}</div>` : "";
     const myS = !c.core && pg.adv && rec.s ? +rec.s : 0, myR = !c.core && pg.adv && rec.r ? +rec.r : 0;
     let pres = myS ? String(e.pres).replace(/^\d+세트/, myS + "세트") : e.pres;
     if (myR) pres = String(pres).replace(/×[\d~]+회/, "×" + myR + "회");
@@ -2339,12 +2353,12 @@ function rowsHtml(s, cells, editable) {
         const wv = hw ? st.w : (has ? rec.w : fmt(c.sug)), rv = +st.r || R0;
         return `<div class="setrow"><span class="sn">${i + 1}세트</span>
           <span class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" data-k="sw" data-i="${i}" class="${!hw ? "sug" : ""}" value="${esc(wv ?? "")}" placeholder="${e.eq === "body" ? "맨몸" : "kg"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 무게"><span>kg</span></span>
-          <label class="setsel">× <select data-s="${s.idx}" data-e="${e.id}" data-k="sr" data-i="${i}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 횟수">${opt(REPS, REPS.includes(rv) ? rv : 12)}</select> 회</label></div>`;
+          <label class="setsel">× <select data-s="${s.idx}" data-e="${e.id}" data-k="sr" data-i="${i}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 횟수">${opt(REPS, REPS.includes(rv) ? rv : 12)}</select> 회</label>${restHere ? restMini(s, e, c, i) : ""}</div>`;
       }).join("");
       return `<div class="exrow"><div>${name}</div><span class="hint num">${has ? "최고 " + fmt(+rec.w) + "kg" : ""}</span>
       <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료">
       <div class="sets">${rows}</div>
-      <div class="why ${c.tone}">${c.sug != null ? "추천 " + fmt(c.sug) + "kg · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""} · 세트마다 무게와 횟수를 바꿔 적을 수 있어요</div></div>`;
+      <div class="why ${c.tone}">${c.sug != null ? "추천 " + fmt(c.sug) + "kg · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""} · 세트마다 무게와 횟수를 바꿔 적을 수 있어요${restHere ? " · ⏱ 쉬는 시간은 그 세트의 무게·횟수로 바뀌어요" : ""}</div></div>`;
     }
     return `<div class="exrow"><div>${name}</div>
       <div class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" class="${!has && c.sug != null ? "sug" : ""}" value="${esc(val)}" placeholder="${e.eq === "body" ? "맨몸" : "kg"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 무게"><span>kg</span></div>
@@ -2467,7 +2481,7 @@ $("out").addEventListener("change", e => {
   else if (k === "sw" || k === "sr") { fillSets(+si, ei); const st = r.sets[+t.dataset.i] = r.sets[+t.dataset.i] || {}; if (k === "sw") st.w = t.value; else st.r = +t.value; setTop(r); }
   else r.w = t.value;
   save(); render();
-  if (t.type === "checkbox" && t.checked && restOn()) { const s0 = pg.sessions.find(x => x.idx === +si), e0 = s0 && s0.ex.find(x => x.id === ei); if (s0 && e0) restStart(restFor(s0, e0, plan()[s0.idx][ei]), e0.n + " 끝! 다음 운동까지"); }
+  if (t.type === "checkbox" && t.checked && restOn()) { const s0 = pg.sessions.find(x => x.idx === +si), e0 = s0 && s0.ex.find(x => x.id === ei); if (s0 && e0) restStart(restFor(s0, e0, plan()[s0.idx][ei], pg.adv && R[si].ex[ei].sets && R[si].ex[ei].sets.length ? R[si].ex[ei].sets.length - 1 : null), e0.n + " 끝! 다음 운동까지"); }
 });
 $("out").addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.det; if (d) openIdx = e.target.open ? +d : (openIdx === +d ? null : openIdx); }, true);
 $("out").addEventListener("click", e => {
