@@ -185,6 +185,21 @@
   .diet .dform{display:grid;gap:10px;margin-top:8px;font-size:14px}.diet .dform label{display:grid;gap:4px}.diet .dform select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line)}
   .diet .dno{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}.diet .dno label{display:flex;align-items:center;gap:4px;font-size:13.5px}
   .diet .dsw{margin-top:8px;font-size:13.5px;line-height:1.55}.diet .dsw b{display:block}.diet .dalt{font-size:12px}
+  .home{display:grid;gap:10px}.home .hhead h2{margin:2px 0 0}.home .hhead p{margin:2px 0 0}
+  .hcard{display:grid;grid-template-columns:56px 1fr 28px;gap:12px;align-items:center;width:100%;text-align:left;padding:16px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .hcard:active{transform:scale(.99)}
+  .hicon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px}
+  .htxt{display:grid;gap:2px;min-width:0}.htxt b{font-size:19px}.hdesc{font-size:13px;color:var(--sub)}
+  .htag{justify-self:start;font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:99px}
+  .hnow{margin-top:4px;font-size:13px;font-weight:700}
+  .harrow{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800}
+  .hcard.c1 .hicon,.hcard.c1 .htag,.hcard.c1 .harrow{background:#fff1e8;color:#e8590c}.hcard.c1{border-left:5px solid #ff6a1a}
+  .hcard.c2 .hicon,.hcard.c2 .htag,.hcard.c2 .harrow{background:#e9f8f0;color:#1f9d5c}.hcard.c2{border-left:5px solid #2bb673}
+  .hcard.c3 .hicon,.hcard.c3 .htag,.hcard.c3 .harrow{background:#eaf2ff;color:#2f6fdc}.hcard.c3{border-left:5px solid #3b82f6}
+  .vback{display:flex;align-items:center;gap:10px}.vback .btn{padding:8px 12px}
+  .mrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+  .mrow summary{font-weight:700;cursor:pointer}.mnone{display:grid;place-items:center;background:var(--soft);font-size:22px}
+  .mcat{margin-top:8px}.mcat > summary{font-weight:700}
   #dietDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
   .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
   .diet .mac i{display:block;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.diet .mac i b{display:block;height:100%}
@@ -1857,6 +1872,55 @@ document.addEventListener("click", ev => {
   }, "image/png");
   g.showModal();
 });
+// ---------- 🏠 첫 화면 메뉴: 식단 / 운동 루틴 / 머신 위치·사용법 ----------
+// 2026-12-07 원장님 요청. 원장님 일지에서 먼저 (모두에게 열 때: const homeOn = () => PREVIEW;)
+// 화면 이동은 주소(#회원 코드)를 바꾸지 않고 history.state 로만 해요. 휴대폰 뒤로 가기를 누르면 첫 화면으로 돌아와요.
+const homeOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+let VIEW = "home";
+const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
+function goView(v, push) {
+  VIEW = v; render(); viewTop();
+  try { if (push) history.pushState({ trioView: v }, "", location.href); } catch (e) {}
+}
+window.addEventListener("popstate", ev => { if (!homeOn() || !pg) return; VIEW = (ev.state && ev.state.trioView) || "home"; render(); viewTop(); });
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-view]"); if (!b || !homeOn()) return;
+  ev.preventDefault();
+  if (b.dataset.view === "home" && history.state && history.state.trioView && history.state.trioView !== "home") { history.back(); return; }
+  goView(b.dataset.view, b.dataset.view !== "home");
+});
+const backBar = t => `<div class="vback"><button type="button" class="btn ghost" data-view="home">← 처음 화면</button><b>${esc(t)}</b></div>`;
+function homeHtml(cur) {
+  const d = dietOn() ? dietNow() : null, ms = monthState();
+  const work = READONLY ? "회원권이 끝나서 기록만 볼 수 있어요" : ms.over && !DEMO ? pg.month + "개월차가 끝났어요 · 다음 달 안내 보기" : cur ? "오늘: " + cur.idx + "회차 " + cur.title + (doneToday() ? " · 오늘 운동 완료 ✓" : "") : pg.month + "개월차 완주!";
+  const card = (v, icon, tag, title, desc, now, cls) => `<button type="button" class="hcard ${cls}" data-view="${v}">
+      <span class="hicon" aria-hidden="true">${icon}</span>
+      <span class="htxt"><span class="htag">${tag}</span><b>${title}</b><span class="hdesc">${desc}</span>${now ? `<span class="hnow">${esc(now)}</span>` : ""}</span>
+      <span class="harrow" aria-hidden="true">→</span></button>`;
+  return `<section class="home" aria-label="메뉴">
+    <div class="hhead"><span class="eyebrow">TRIO GYM · AI 코치</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
+    ${dietOn() ? card("diet", "🥗", "AI 식단", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
+    ${card("work", "💪", "AI 운동 루틴", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
+    ${card("machine", "📍", "머신 가이드", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
+  </section>`;
+}
+// 머신 위치·사용법: 오늘 루틴의 기구 → 부위별 모든 기구
+function machineRow(e) {
+  return `<div class="mrow">${e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onerror="this.remove()">` : `<span class="exThumb mnone">🏋️</span>`}
+    <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>
+    <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div></div></div>`;
+}
+function machineHtml(cur) {
+  const today_ = cur && !doneToday() ? cur.ex.filter(e => !e.core) : [];
+  CAT = CAT || TRIO_PROGRAM.catalog();
+  return `<section class="panel"><h2 style="margin:0">📍 센터 기구 배치도</h2>
+      <p class="hint" style="margin:4px 0 8px">어느 자리에 어떤 기구가 있는지 한눈에 볼 수 있어요.</p>
+      <button type="button" class="btn" data-map="" style="width:100%">배치도 크게 보기</button></section>
+    ${today_.length ? `<section class="panel"><h2 style="margin:0">오늘 내 루틴 기구 <span class="hint" style="font-weight:400">${cur.idx}회차 ${esc(cur.title)}</span></h2>
+      <p class="hint" style="margin:4px 0 4px">이름을 누르면 사용법과 영상이 나와요. 📍 위치를 누르면 배치도에서 자리를 보여 줘요.</p>${today_.map(machineRow).join("")}</section>` : ""}
+    <section class="panel"><h2 style="margin:0">부위별 모든 기구</h2><p class="hint" style="margin:4px 0 4px">트리오짐에 있는 기구를 부위별로 모았어요.</p>
+      ${CAT.filter(c => c.items.length).map(c => `<details class="fold mcat"><summary>${esc(c.t)} <span class="hint">${c.items.length}개</span></summary>${c.items.map(machineRow).join("")}</details>`).join("")}</section>`;
+}
 function celebrate(lv) {
   const L = LEVELS[lv], d = document.createElement("div"); d.className = "celebrate";
   d.innerHTML = `<div class="card">${avatarSVG(pg.member.sex, lv)}<h2>레벨 업! ${esc(L.n)}</h2><p class="sub" style="margin:0">${esc(L.d)}</p><button class="btn bigbtn" type="button" style="margin-top:12px">좋아요!</button></div>`;
@@ -2156,7 +2220,7 @@ function render() {
   h += bodyPanel();
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
   if (cur) h += sessionCard(cur, cells[cur.idx], true);
-  if (dietOn()) h += dietPanel(); // 오늘 운동 아래에 둬요
+  if (dietOn() && !homeOn()) h += dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
 
   // 무게 변화표
   const hasW = id => pg.sessions.some(s => { const r = R[s.idx] && R[s.idx].ex && R[s.idx].ex[id]; return r && r.w !== undefined && r.w !== ""; });
@@ -2182,6 +2246,7 @@ function render() {
       <div style="margin-top:8px">${sessionCard(s, cells[s.idx], false)}</div></details>`;
   });
   h += `</div>`;
+  if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + dietPanel() : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
   $("out").innerHTML = h;
   drawRoutine();
   try { $("moveCode").value = btoa(unescape(encodeURIComponent(JSON.stringify(R)))); } catch (e) {}
