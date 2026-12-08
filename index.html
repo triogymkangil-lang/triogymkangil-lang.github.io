@@ -209,8 +209,19 @@
   .restrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
   .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.restbtn.sm{padding:4px 8px;font-size:12px;margin-left:6px;white-space:nowrap}
   #restBar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;width:min(520px,calc(100vw - 20px));display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:#1d1d1f;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-  #restBar[hidden]{display:none}#restBar .rtop{display:grid;min-width:0}#restBar #restLeft{font-size:24px;font-family:var(--mono)}#restBar .rl{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #restBar[hidden]{display:none}#restBar .rbig{display:grid;min-width:0}#restBar:not(.big) .rhead,#restBar:not(.big) .rprog{display:none}#restBar #restLeft{font-size:24px;font-family:var(--mono)}#restBar .rl{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #restBar .rbtns{display:flex;gap:6px}#restBar button{white-space:nowrap;padding:8px 10px;border-radius:10px;border:0;background:#3a3a3c;color:#fff;font:600 13px/1 inherit}#restBar.go{background:#1f9d5c}
+  #restBar.big{inset:0;left:0;transform:none;width:auto;height:100vh;height:100dvh;border-radius:0;z-index:1000;flex-direction:column;justify-content:center;gap:32px;padding:24px;background:#ff6a1a;box-shadow:none}
+  #restBar.big.go{background:#1f9d5c;cursor:pointer}#restBar.go .rprog{visibility:hidden}
+  #restBar.big .rbig{justify-items:center;text-align:center;gap:12px;width:100%}
+  #restBar.big .rhead{font-size:22px;font-weight:800}
+  #restBar.big #restLeft{font-size:min(32vw,190px);line-height:1;font-weight:800;letter-spacing:-.02em}
+  #restBar.big.go #restLeft{font-size:min(16vw,96px)}
+  #restBar.big .rl{font-size:17px;opacity:.95;white-space:normal}
+  #restBar .rprog{width:min(420px,84%);height:12px;margin-top:6px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}#restBar .rprog i{display:block;height:100%;width:100%;background:#fff;transition:width .5s linear}
+  #restBar.big .rbtns{gap:10px}#restBar.big button{font-size:18px;padding:14px 20px;border-radius:14px;background:rgba(0,0,0,.22)}
+  #restBar.big.end #restLeft{animation:rpulse .5s ease-in-out infinite alternate}@keyframes rpulse{to{transform:scale(1.08)}}
+  @media (prefers-reduced-motion:reduce){#restBar.big.end #restLeft{animation:none}}
   .bp{margin-top:10px;padding:10px;border-radius:10px;background:var(--soft)}.bpin{display:flex;align-items:flex-end;gap:6px;margin-top:6px}.bpin label{display:grid;gap:2px;font-size:12px;flex:1;min-width:0}.bpin input{width:100%;font-size:16px}
   .bpres{margin-top:8px;padding:8px 10px;border-left:4px solid;border-radius:6px;background:#fff;font-size:13.5px;line-height:1.5}
   .hrtip{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink,#1d1d1f);background:#fff;border-radius:8px;padding:8px 10px}
@@ -2215,26 +2226,32 @@ const restTxt = t => t >= 60 ? Math.floor(t / 60) + "분" + (t % 60 ? " " + t % 
 const restMini = (s, e, c, i) => { const r = restCalc(s, e, c, i); return `<button type="button" class="restbtn sm" data-rest="${r.t}" data-restname="${esc(e.n)} ${i + 1}세트" title="${esc(r.why.join("·"))}" aria-label="${esc(e.n)} ${i + 1}세트 끝, ${restTxt(r.t)} 쉬기 (${esc(r.why.join(", "))})">⏱ ${restTxt(r.t)}</button>`; };
 const restBtn = (s, e, c) => { const t = restFor(s, e, c); return `<button type="button" class="restbtn" data-rest="${t}" data-restname="${esc(e.n)}" aria-label="${esc(e.n)} 세트 끝, ${restTxt(t)} 쉬기">⏱ 세트 끝 · ${restTxt(t)} 쉬기</button><span class="hint restwhy">${esc(restWhy(s, e, c))}</span>`; };
 // 화면 아래에 따라다니는 휴식 타이머 (휴대폰을 껐다 켜도 남은 시간이 맞아요)
-let restT = null, restEnd = 0, restAC = null;
+// 쉬는 시간 타이머: 처음엔 화면 가득 주황색 큰 숫자 (작게 누르면 아래 막대로)
+let restT = null, restEnd = 0, restAC = null, restBig = true, restTot = 0;
 function beep() { try { restAC = restAC || new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35].forEach(d => { const o = restAC.createOscillator(), g = restAC.createGain(); o.frequency.value = 880; o.connect(g); g.connect(restAC.destination); g.gain.setValueAtTime(0.2, restAC.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, restAC.currentTime + d + 0.25); o.start(restAC.currentTime + d); o.stop(restAC.currentTime + d + 0.26); }); } catch (e) {} }
-function restStart(sec, label) {
+function restStart(sec, label, keep) {
   try { restAC = restAC || new (window.AudioContext || window.webkitAudioContext)(); restAC.resume && restAC.resume(); } catch (e) {}
-  restEnd = Date.now() + sec * 1000;
+  restEnd = Date.now() + sec * 1000; restTot = keep ? Math.max(restTot, sec) : sec;
   let b = $("restBar"); if (!b) { b = document.createElement("div"); b.id = "restBar"; b.setAttribute("role", "timer"); document.body.appendChild(b); }
-  b.innerHTML = `<div class="rtop"><b id="restLeft"></b><span class="rl">${esc(label)}</span></div><div class="rbtns"><button type="button" data-restplus="1">+15초</button><button type="button" data-reststop="1">그만</button></div>`;
-  b.hidden = false; b.classList.remove("go"); clearInterval(restT);
+  b.innerHTML = `<div class="rbig"><div class="rhead">⏱ 쉬는 시간</div><b id="restLeft"></b><span class="rl">${esc(label)}</span><div class="rprog"><i id="restProg"></i></div></div><div class="rbtns"><button type="button" data-restplus="1">+15초</button><button type="button" data-restbig="1">${restBig ? "작게" : "크게"}</button><button type="button" data-reststop="1">그만</button></div>`;
+  b.hidden = false; b.classList.remove("go", "end"); b.classList.toggle("big", restBig); clearInterval(restT);
   const tick = () => {
     const el = $("restLeft"); if (!el) { clearInterval(restT); return; }
     const left = Math.ceil((restEnd - Date.now()) / 1000);
-    if (left <= 0) { el.textContent = "다음 세트!"; b.classList.add("go"); clearInterval(restT); beep(); try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch (e) {} setTimeout(() => { if (b.classList.contains("go")) b.hidden = true; }, 10000); }
-    else el.textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    const pr = $("restProg"); if (pr) pr.style.width = Math.max(0, Math.min(100, left / restTot * 100)) + "%";
+    b.classList.toggle("end", left > 0 && left <= 5);
+    if (left <= 0) { el.textContent = "다음 세트!"; b.classList.remove("end"); b.classList.add("go"); const hd = b.querySelector(".rhead"); if (hd) hd.textContent = "💪 쉬는 시간 끝"; clearInterval(restT); beep(); try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch (e) {} setTimeout(() => { if (b.classList.contains("go")) b.hidden = true; }, 10000); }
+    else el.textContent = (restBig ? "" : "⏱ ") + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
   };
   tick(); restT = setInterval(tick, 500);
 }
 document.addEventListener("click", ev => {
-  const t = ev.target.closest && ev.target.closest("[data-rest],[data-restplus],[data-reststop]"); if (!t) return;
+  const bar = ev.target.closest && ev.target.closest("#restBar");
+  if (bar && bar.classList.contains("go") && bar.classList.contains("big") && !ev.target.closest("button")) { bar.hidden = true; return; }
+  const t = ev.target.closest && ev.target.closest("[data-rest],[data-restplus],[data-reststop],[data-restbig]"); if (!t) return;
+  if (t.dataset.restbig) { restBig = !restBig; const b = $("restBar"); b.classList.toggle("big", restBig); t.textContent = restBig ? "작게" : "크게"; const el = $("restLeft"); if (el && !b.classList.contains("go")) el.textContent = (restBig ? "" : "⏱ ") + el.textContent.replace(/^⏱ /, ""); return; }
   if (t.dataset.rest) return restStart(+t.dataset.rest, t.dataset.restname + " · 다음 세트까지");
-  if (t.dataset.restplus) { if (Date.now() >= restEnd) restEnd = Date.now(); restEnd += 15000; const b = $("restBar"); if (b) b.classList.remove("go"); clearInterval(restT); const L = $("restBar").querySelector(".rl").textContent; restStart(Math.ceil((restEnd - Date.now()) / 1000), L); return; }
+  if (t.dataset.restplus) { if (Date.now() >= restEnd) restEnd = Date.now(); restEnd += 15000; const b = $("restBar"); if (b) b.classList.remove("go"); clearInterval(restT); const L = $("restBar").querySelector(".rl").textContent; restStart(Math.ceil((restEnd - Date.now()) / 1000), L, true); return; }
   if (t.dataset.reststop) { clearInterval(restT); const b = $("restBar"); if (b) b.hidden = true; }
 });
 const current = () => pg.sessions.find(s => !(R[s.idx] && R[s.idx].done));
