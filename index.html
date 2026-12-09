@@ -207,7 +207,8 @@
   .ibd{font-size:12.5px;font-weight:700;color:var(--sub)}.ibd.good{color:#1f9d5c}.ibd.bad{color:#e5322d}.ibsvg{width:100%;height:auto;display:block;margin-top:4px}
   .ibphbtn{padding:4px 8px}.mcue{margin-top:6px;font-size:13px;line-height:1.55;background:var(--soft);border-radius:8px;padding:6px 8px}.mrow .vbtn{margin-top:6px}
   .restrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.restbtn.sm{padding:4px 8px;font-size:12px;margin-left:6px;white-space:nowrap}
+  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.useg{display:inline-flex;margin-left:6px;border:1px solid var(--line);border-radius:99px;overflow:hidden;vertical-align:middle}.useg button{border:0;background:#fff;color:var(--sub);font:700 12px/1 inherit;padding:5px 9px;cursor:pointer}.useg button.on{background:var(--accent,#ff6a1a);color:#fff}
+  .restbtn.sm{padding:4px 8px;font-size:12px;margin-left:6px;white-space:nowrap}
   #restBar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;width:min(520px,calc(100vw - 20px));display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:#1d1d1f;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
   #restBar[hidden]{display:none}#restBar .rbig{display:grid;min-width:0}#restBar:not(.big) .rhead,#restBar:not(.big) .rprog{display:none}#restBar #restLeft{font-size:24px;font-family:var(--mono)}#restBar .rl{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #restBar .rbtns{display:flex;gap:6px}#restBar button{white-space:nowrap;padding:8px 10px;border-radius:10px;border:0;background:#3a3a3c;color:#fff;font:600 13px/1 inherit}#restBar.go{background:#1f9d5c}
@@ -1569,7 +1570,7 @@ const save = () => {
 function pushServer() {
   if (!pg || trialOver()) return;
   const flat = [];
-  pg.sessions.forEach(s => { const S = R[s.idx]; if (!S || !S.ex) return; s.ex.forEach(e => { const r = S.ex[e.id]; if (r && (r.w !== undefined || r.d !== undefined)) flat.push([s.idx, s.week, S.at || "", e.n + (r.sets && r.sets.length ? " (" + r.sets.map((x, i) => (i + 1) + "세트 " + (x.w === "" || x.w == null ? "-" : x.w + "kg") + "×" + (x.r || "") + "회").join(", ") + ")" : r.s || r.r ?" (" + (r.s ? r.s + "세트" : "") + (r.r ? "×" + r.r + "회" : "") + ")" : ""), e.core ? "" : (r.w ?? ""), !!r.d, pg.month]); }); });
+  pg.sessions.forEach(s => { const S = R[s.idx]; if (!S || !S.ex) return; s.ex.forEach(e => { const r = S.ex[e.id]; if (r && (r.w !== undefined || r.d !== undefined)) flat.push([s.idx, s.week, S.at || "", e.n + (uOf(e.id) === "lb" ? " [lb]" : "") + (r.sets && r.sets.length ? " (" + r.sets.map((x, i) => (i + 1) + "세트 " + (x.w === "" || x.w == null ? "-" : x.w + uOf(e.id)) + "×" + (x.r || "") + "회").join(", ") + ")" : r.s || r.r ?" (" + (r.s ? r.s + "세트" : "") + (r.r ? "×" + r.r + "회" : "") + ")" : ""), e.core ? "" : (r.w ?? ""), !!r.d, pg.month]); }); });
   const doneS = pg.sessions.filter(s => R[s.idx] && R[s.idx].done);
   const m = pg.member;
   const ms = monthState();
@@ -1582,7 +1583,13 @@ function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove())
 
 // 무게 한 칸 (가벼울 때는 작게): 레그프레스 80kg 미만 5kg·이상 10kg, 머신·케이블 30kg 미만 2.5kg·이상 5kg,
 // 덤벨 10kg 미만 1kg·이상 2kg, 바벨 2.5kg
-const step = (e, w) => e.eq === "plate" ? (w < 60 ? 5 : 10) : e.eq === "db" || e.eq === "body" ? (w < 10 ? 1 : 2) : e.eq === "bar" ? 2.5 : (w < 30 ? 2.5 : 5);
+// ⚖️ 기구마다 kg / lb (파운드) 고르기 (2026-12-09 원장님 일지에서 먼저 · 모두에게 열 때: const unitOn = () => PREVIEW;)
+// 기록은 그 기구 단위 그대로 저장해요. R._u = { 기구id: "lb" }. 단위를 바꾸면 적어 둔 무게도 바꿔 줘요.
+const unitOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const uOf = id => unitOn() && R && R._u && R._u[id] === "lb" ? "lb" : "kg";
+// lb 기구 한 칸: 머신 60lb 미만 5lb·이상 10lb, 원판 기구 130lb 미만 10lb·이상 20lb
+const stepKg = (e, w) => e.eq === "plate" ? (w < 60 ? 5 : 10) : e.eq === "db" || e.eq === "body" ? (w < 10 ? 1 : 2) : e.eq === "bar" ? 2.5 : (w < 30 ? 2.5 : 5);
+const step = (e, w) => uOf(e.id) === "lb" ? (e.eq === "plate" ? (w < 130 ? 10 : 20) : (w < 60 ? 5 : 10)) : stepKg(e, w);
 const fmt = w => w == null || w === "" ? "" : (Math.round(w * 10) / 10).toString();
 const restSec = r => { const m = /(\d+)\s*분/.exec(r); if (m) return +m[1] * 60; const s = /(\d+)/.exec(r); return s ? +s[1] : 60; };
 
@@ -1601,12 +1608,12 @@ function plan() {
       let sug = null, why = "", tone = "";
       if (!prev) why = "첫 기록 · " + (e.start || "가볍게 시작해서 적어 두세요");
       else if (prev.w == null || prev.w === "") why = prev.est ? "첫 기록 무게를 적으면 자동으로 정해져요" : (e.eq === "body" ? "맨몸 · 익숙해지면 덤벨을 들어도 돼요" : "지난번 무게를 적지 않았어요");
-      else if (prev.carry) { sug = prev.w; why = "지난달 마지막 무게 " + fmt(prev.w) + "kg에서 이어서"; }
+      else if (prev.carry) { sug = prev.w; why = "지난달 마지막 무게 " + fmt(prev.w) + uOf(e.id) + "에서 이어서"; }
       else {
         const up = pg.weeks[s.week - 1].up && s.week > prev.wk;
         if (!prev.d && prev.fails >= 2) { sug = Math.max(0, prev.w - step(e, prev.w)); why = "두 번 연속 다 못 해서 한 칸 내렸어요"; tone = "down"; }
-        else if (!prev.d) { sug = prev.w; why = "지난번 " + fmt(prev.w) + "kg를 다 못 해서 같은 무게로"; tone = "down"; }
-        else if (up) { sug = prev.w + step(e, prev.w); why = "지난번 " + fmt(prev.w) + "kg 완료 → 한 칸 올렸어요"; tone = "up"; }
+        else if (!prev.d) { sug = prev.w; why = "지난번 " + fmt(prev.w) + uOf(e.id) + "를 다 못 해서 같은 무게로"; tone = "down"; }
+        else if (up) { sug = prev.w + step(e, prev.w); why = "지난번 " + fmt(prev.w) + uOf(e.id) + " 완료 → 한 칸 올렸어요"; tone = "up"; }
         else { sug = prev.w; why = s.week === prev.wk ? "같은 주라 같은 무게" : "이번 주는 같은 무게로 (세트·쉬는 시간이 바뀌어요)"; }
       }
       if (sug != null && sug > 0 && !S.done && bpDown(s)) { sug = Math.max(0, sug - step(e, sug)); why = "혈압이 높아서 오늘은 한 칸 내렸어요 · " + why; tone = "down"; }
@@ -2213,7 +2220,7 @@ function restCalc(s, e, c, i) {
   if (!sug && i > 0 && rec.sets && rec.sets[0] && +rec.sets[0].w > 0) { sug = +rec.sets[0].w; base = "1세트"; }
   let t = reps <= 6 ? 150 : reps <= 9 ? 120 : reps <= 12 ? 90 : reps <= 15 ? 60 : 45;
   if (/하체|허벅지|엉덩이|둔근/.test(e.part || "") && reps <= 12) { t += 15; why.push("큰 근육"); }
-  if (sug && w > sug) { const big = (w - sug) / sug >= 0.1; t += big ? 30 : 15; why.push(base + "보다 " + fmt(Math.round((w - sug) * 10) / 10) + "kg 무거움"); }
+  if (sug && w > sug) { const big = (w - sug) / sug >= 0.1; t += big ? 30 : 15; why.push(base + "보다 " + fmt(Math.round((w - sug) * 10) / 10) + uOf(e.id) + " 무거움"); }
   else if (c && c.tone === "up") { t += 15; why.push("무게 올린 날"); }
   if (pg.senior) { t += 15; why.push("60세 이상"); }
   const bpr = bpLevel(s).rest; if (bpr) { t += bpr; why.push("혈압"); }
@@ -2345,7 +2352,8 @@ $("out").addEventListener("click", ev => {
 });
 function rowsHtml(s, cells, editable) {
   return s.ex.map(e => {
-    const c = cells[e.id], rec = c.rec || {}, sb = editable ? swapHtml(s, e) : "";
+    const c = cells[e.id], rec = c.rec || {}, sb = editable ? swapHtml(s, e) : "", U = uOf(e.id);
+    const ub = unitOn() && !c.core && e.eq !== "body" && editable && current() && current().idx === s.idx ? `<span class="useg" role="group" aria-label="${esc(e.n)} 무게 단위">${["kg", "lb"].map(u => `<button type="button" data-unit="${e.id}" data-u="${u}" class="${U === u ? "on" : ""}" aria-pressed="${U === u}">${u}</button>`).join("")}</span>` : "";
     const restHere = editable && restOn() && current() && current().idx === s.idx && !doneToday();
     const rb = restHere && !(pg.adv && !c.core) ? `<div class="restrow">${restBtn(s, e, c)}</div>` : "";
     const myS = !c.core && pg.adv && rec.s ? +rec.s : 0, myR = !c.core && pg.adv && rec.r ? +rec.r : 0;
@@ -2354,7 +2362,7 @@ function rowsHtml(s, cells, editable) {
     const [defS, defR] = presDef(e);
     const opt =(L, v) => L.map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
     const setSel = !c.core && pg.adv ? ` <label class="setsel">세트 <select data-s="${s.idx}" data-e="${e.id}" data-k="s" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 수">${opt([1, 2, 3, 4, 5, 6, 7, 8], myS || defS)}</select></label>` : "";
-    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${pinHtml(e)}</div>${rb}</div></div>`;
+    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${ub}${pinHtml(e)}</div>${rb}</div></div>`;
     if (c.core) {
       const d = R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d;
       return `<div class="exrow"><div>${name}</div><span class="hint">맨몸</span>
@@ -2369,18 +2377,18 @@ function rowsHtml(s, cells, editable) {
         const st = sets[i] || {}, hw = st.w !== undefined && st.w !== "";
         const wv = hw ? st.w : (has ? rec.w : fmt(c.sug)), rv = +st.r || R0;
         return `<div class="setrow"><span class="sn">${i + 1}세트</span>
-          <span class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" data-k="sw" data-i="${i}" class="${!hw ? "sug" : ""}" value="${esc(wv ?? "")}" placeholder="${e.eq === "body" ? "맨몸" : "kg"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 무게"><span>kg</span></span>
+          <span class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" data-k="sw" data-i="${i}" class="${!hw ? "sug" : ""}" value="${esc(wv ?? "")}" placeholder="${e.eq === "body" ? "맨몸" : U}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 무게"><span>${U}</span></span>
           <label class="setsel">× <select data-s="${s.idx}" data-e="${e.id}" data-k="sr" data-i="${i}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 횟수">${opt(REPS, REPS.includes(rv) ? rv : 12)}</select> 회</label>${restHere ? restMini(s, e, c, i) : ""}</div>`;
       }).join("");
-      return `<div class="exrow"><div>${name}</div><span class="hint num">${has ? "최고 " + fmt(+rec.w) + "kg" : ""}</span>
+      return `<div class="exrow"><div>${name}</div><span class="hint num">${has ? "최고 " + fmt(+rec.w) + U : ""}</span>
       <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료">
       <div class="sets">${rows}</div>
-      <div class="why ${c.tone}">${c.sug != null ? "추천 " + fmt(c.sug) + "kg · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""} · 세트마다 무게와 횟수를 바꿔 적을 수 있어요${restHere ? " · ⏱ 쉬는 시간은 그 세트의 무게·횟수로 바뀌어요" : ""}</div></div>`;
+      <div class="why ${c.tone}">${c.sug != null ? "추천 " + fmt(c.sug) + U + " · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""} · 세트마다 무게와 횟수를 바꿔 적을 수 있어요${restHere ? " · ⏱ 쉬는 시간은 그 세트의 무게·횟수로 바뀌어요" : ""}</div></div>`;
     }
     return `<div class="exrow"><div>${name}</div>
-      <div class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" class="${!has && c.sug != null ? "sug" : ""}" value="${esc(val)}" placeholder="${e.eq === "body" ? "맨몸" : "kg"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 무게"><span>kg</span></div>
+      <div class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" class="${!has && c.sug != null ? "sug" : ""}" value="${esc(val)}" placeholder="${e.eq === "body" ? "맨몸" : U}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 무게"><span>${U}</span></div>
       <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료">
-      <div class="why ${c.tone}">${!has && c.sug != null ? "추천 " + fmt(c.sug) + "kg · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""}</div></div>`;
+      <div class="why ${c.tone}">${!has && c.sug != null ? "추천 " + fmt(c.sug) + U + " · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""}</div></div>`;
   }).join("");
 }
 const listHtml = L => `<ol style="margin:4px 0 0;padding-left:20px;font-size:13.5px">${L.map(x => `<li>${esc(x[0])} <span class="num hint">${esc(x[1])}</span></li>`).join("")}</ol>`;
@@ -2469,7 +2477,7 @@ function render() {
       const real = S.done ? (rec && rec.w !== "" && rec.w != null ? +rec.w : c.sug) : null;
       const v = real != null ? real : c.sug;
       const cls = real != null ? (c.tone === "up" ? "r u" : c.tone === "down" ? "r dn" : "r") : "f";
-      return `<td class="num ${cls}">${v == null ? "-" : fmt(v) + "kg"}${S.done && rec && !rec.d ? " ✕" : ""}</td>`;
+      return `<td class="num ${cls}">${v == null ? "-" : fmt(v) + uOf(e.id)}${S.done && rec && !rec.d ? " ✕" : ""}</td>`;
     }).join("")}</tr>`).join("")}</table></div>`;
 
   // 전체 회차
@@ -2487,6 +2495,16 @@ function render() {
   try { $("moveCode").value = btoa(unescape(encodeURIComponent(JSON.stringify(R)))); } catch (e) {}
 }
 
+// 무게 단위 바꾸기 (적어 둔 무게도 같이 바꿔요: 1kg = 2.2lb)
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("[data-unit]"); if (!t || !unitOn() || READONLY) return;
+  const id = t.dataset.unit, to = t.dataset.u; if (uOf(id) === to) return;
+  const k = to === "lb" ? 2.20462 : 0.453592, cv = v => v === "" || v == null || isNaN(+v) ? v : String(Math.round(+v * k * 2) / 2);
+  Object.keys(R).forEach(n => { if (!/^\d+$/.test(n)) return; const r = R[n] && R[n].ex && R[n].ex[id]; if (!r) return; if (r.w !== undefined) r.w = cv(r.w); (r.sets || []).forEach(x => { if (x && x.w !== undefined) x.w = cv(x.w); }); });
+  (R.hist || []).forEach(h => { if (h.last && h.last[id] != null) h.last[id] = +cv(h.last[id]); });
+  R._u = Object.assign({}, R._u); if (to === "lb") R._u[id] = "lb"; else delete R._u[id];
+  save(); render(); toast(to === "lb" ? "이 기구는 이제 파운드(lb)로 적어요" : "이 기구는 이제 킬로그램(kg)으로 적어요");
+});
 // 입력 저장
 $("out").addEventListener("change", e => {
   const t = e.target, si = t.dataset.s, ei = t.dataset.e; if (!si) return;
