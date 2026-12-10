@@ -1853,9 +1853,9 @@ function bodyPanel() {
 // 2026-12-07 원장님 일지에서 먼저 (모두에게 열 때: const dietOn = () => PREVIEW;)
 const dietOn = () => newOn();
 let dietSetOpen = false;
-// 📝 생활 루틴 메모 (2026-12-10 원장님 일지에서 먼저 · 모두에게 열 때: const lifeOn = () => dietOn();)
+// 📝 생활 루틴 메모 (2026-12-10 원장님 일지에서 먼저 → 같은 날 원장님 확인 후 새 기능 7명에게 열었어요)
 // R._diet.memo 에 저장돼요 (센터 시트에도 같이 올라가요). 생성기 dietLife()가 글을 읽어 식단에 반영해요
-const lifeOn = () => dietOn() && fromLink.name === "황의현";
+const lifeOn = () => dietOn();
 let lifeOpen = null;
 function lifeBox(d) {
   const memo = (R._diet && R._diet.memo) || "", L = d.life || { applied: [], tips: [] }, dis = READONLY ? "disabled" : "";
