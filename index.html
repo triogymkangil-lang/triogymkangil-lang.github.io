@@ -226,6 +226,9 @@
   .bp{margin-top:10px;padding:10px;border-radius:10px;background:var(--soft)}.bpin{display:flex;align-items:flex-end;gap:6px;margin-top:6px}.bpin label{display:grid;gap:2px;font-size:12px;flex:1;min-width:0}.bpin input{width:100%;font-size:16px}
   .bpres{margin-top:8px;padding:8px 10px;border-left:4px solid;border-radius:6px;background:#fff;font-size:13.5px;line-height:1.5}
   .hrtip{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink,#1d1d1f);background:#fff;border-radius:8px;padding:8px 10px}
+  .life textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical}
+  .lq{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--sub)}.lnew{margin-left:6px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#fff1e8;color:#e8590c}
+  .lres{margin-top:10px;padding:10px;border-radius:10px;background:#eef9f3;font-size:13.5px;line-height:1.55}.lres.tip{background:#fff7ef}.lres ul{margin:4px 0 0;padding-left:18px}
   #dietDlg,#ibDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
   #ibDlg .mbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
   .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
@@ -1098,22 +1101,73 @@
   const EASY_NAME = { rice: "햇반", potato: "편의점 군고구마", chicken: "닭가슴살 팩", tuna: "참치캔(기름 빼고)", tofu: "바로 먹는 두부", egg: "삶은 달걀", yogurt: "그릭요거트 컵" };
   const SNACKS = [[["yogurt", 100], ["banana", 100]], [["milk", 200], ["nuts", 20]], [["egg", 100], ["apple", 100]]];
 
+  // 📝 생활 루틴 메모 읽기 (2026-12-10): 회원이 적은 글에서 직종·근무 시간·식사·도시락·운동 횟수를 찾아 식단에 반영해요
+  function dietLife(memo) {
+    const t = String(memo || "").replace(/\s+/g, " ").trim(), L = { applied: [], tips: [] };
+    if (!t) return L;
+    const has = re => re.test(t);
+    // 몸 쓰는 정도 (직종)
+    if (has(/현장|건설|공사|택배|배달 ?(일|기사|업)|라이더|물류|공장|농사|이사|운송|노동|육체|창고/)) L.act = 2;
+    else if (has(/서서|판매|매장|간호|요리|조리|주방|미용|교사|선생|강사|서비스|홀|영업|돌아다|걸어 ?다|트레이너|코치/)) L.act = 1;
+    else if (has(/사무|앉아서|책상|컴퓨터|개발|디자인|학생|공부|운전|재택|콜센터|상담/)) L.act = 0;
+    // 식사 스타일
+    const boxNo = has(/도시락[^.,\n]{0,10}(못|어렵|안 ?돼|불가|힘들|없|안 ?싸|안 ?챙)/), box = !boxNo && has(/도시락/);
+    const caf = has(/구내 ?식당|회사 ?식당|사내 ?식당|급식|함바|식당 ?밥/), conv = has(/편의점/), deli = has(/배달 ?(음식|시켜|해 ?먹)|배달을? ?자주|외식|사 ?먹/);
+    if (box) L.lunch = "box"; else if (caf) L.lunch = "caf";
+    if (conv && !box) L.style = 2; else if (deli && !box && !caf) L.style = 1; else if (box) L.style = 0;
+    // 근무 시간
+    L.night = has(/야간|밤에 ?일|밤 ?(근무|일)|새벽 ?(근무|일|출근)|나이트|밤샘|오버나이트|저녁 ?(출근|근무)/);
+    L.shift = has(/교대|2교대|3교대|스케줄 ?근무|로테이션|근무 ?시간이 ?(바뀌|달라|불규칙)/);
+    // 식사 습관
+    L.irr = has(/제때[^.,\n]{0,8}(못|안|어렵|힘들)|불규칙|끼니[^.,\n]{0,8}(거르|놓치|못|건너)|굶|바빠서[^.,\n]{0,12}(못|거르|건너)|밥 ?먹을 ?시간이 ?(없|부족)/);
+    L.noBf = has(/아침[^.,\n]{0,10}(안 ?먹|거르|못 ?먹|스킵|생략|건너|잘 ?안)/);
+    L.late = has(/야근|늦게 ?(퇴근|먹|끝나)|(9|10|11|열|아홉) ?시[^.,\n]{0,5}(퇴근|저녁|끝)/);
+    L.drink = has(/술|회식|음주|맥주|소주|와인/);
+    L.sweet = has(/단 ?것|단걸|단 ?음료|음료수|과자|디저트|믹스 ?커피|탄산|빵을|군것질|달달|초콜릿|아이스크림/);
+    const fq = /주 ?(\d)\s*(회|번|일)|일주일에 ?(\d)\s*(번|회|일)|(\d)\s*번 ?정도 ?운동/.exec(t);
+    if (fq) { const n = +(fq[1] || fq[3] || fq[5]); if (n >= 1 && n <= 7) L.freq = n; }
+    // 생활에 맞춘 팁
+    if (L.night) L.tips.push("밤에 일하면 '일어나서 첫 끼 → 근무 중 → 퇴근 후' 순서로 먹어요. 퇴근 후 끼니는 자기 2시간 전까지, 밥은 반으로 줄이고 단백질 위주로 먹어요",
+      "커피·에너지 음료는 근무 시간 앞쪽 절반까지만 마셔요. 늦게 마시면 잠을 못 자서 살이 잘 안 빠져요");
+    if (L.shift) L.tips.push("근무 시간이 바뀌는 날에도 '일어나서 첫 끼, 그다음 4~5시간마다'를 지키면 돼요. 끼니 이름(아침·점심)보다 순서가 중요해요");
+    if (L.irr) L.tips.push("끼니를 놓칠 것 같은 날은 가방에 단백질 음료·삶은 달걀·바나나를 챙겨요. 6시간 넘게 굶지 않게 간식으로 이어 주세요",
+      "한 끼를 놓쳤다고 다음 끼니를 두 배로 먹지 않아요. 놓친 끼니는 간식으로 대신해요");
+    if (L.noBf) L.tips.push("아침을 차려 먹기 어려우면 식단표의 '5분 아침'처럼 출근길에 들고 먹을 수 있는 것으로 해요");
+    if (L.lunch === "box") L.tips.push("도시락은 전날 저녁에 밥과 단백질 반찬을 한 번에 2~3일치 만들어 두면 편해요");
+    if (L.lunch === "caf") L.tips.push("구내식당에서는 밥을 식단표 양만 담고, 고기·생선·달걀·두부 반찬부터 먹어요. 국물과 튀김은 조금만");
+    if (L.style === 2) L.tips.push("편의점에서는 햇반·닭가슴살·삶은 달걀·샐러드 팩을 조합해요. 라면·삼각김밥만 먹는 날이 없게 해요");
+    if (L.style === 1) L.tips.push("외식·배달은 밥을 따로 시키고 튀김·면 대신 고기·생선 메뉴를 골라요. 소스와 국물은 반만");
+    if (L.late) L.tips.push("저녁이 늦어지는 날은 오후 6시쯤 간식을 먼저 먹고, 늦은 저녁은 밥을 반으로 줄여요");
+    if (L.drink) L.tips.push("회식 날은 안주를 고기·생선·두부 위주로, 술 한 잔에 물 한 잔. 다음 날은 식단표 그대로 먹으면 돼요");
+    if (L.sweet) L.tips.push("단 음료는 제로 음료나 아메리카노로 바꿔요. 단것이 당기면 식단표 간식(요거트·과일)부터 먹어요");
+    return L;
+  }
   function dietOpts(pg, o) {
     o = o || {};
     const no = (Array.isArray(o.no) ? o.no : []).filter(k => DIET_NO[k]);
     return { g: DIET_GOALS[o.g] ? o.g : GOAL2DIET[(pg.member || {}).goal] || "체중 유지", tw: num(o.tw) && +o.tw >= 30 && +o.tw <= 250 ? +o.tw : null,
-      act: [0, 1, 2].includes(+o.act) ? +o.act : 0, style: [0, 1, 2].includes(+o.style) ? +o.style : 0, no };
+      act: [0, 1, 2].includes(+o.act) ? +o.act : 0, style: [0, 1, 2].includes(+o.style) ? +o.style : 0, no, memo: typeof o.memo === "string" ? o.memo.slice(0, 800) : "" };
   }
   function dietPlan(pg, o0) {
     const m = (pg && pg.member) || {}, a = pg.analysis || {}, w = num(m.weight), h = num(m.height), age = num(m.age);
     if (!w) return null;
-    const o = dietOpts(pg, o0), DG = DIET_GOALS[o.g], fh = !!a.fatHigh;
+    const o0b = dietOpts(pg, o0), life = dietLife(o0b.memo), DG = DIET_GOALS[o0b.g], fh = !!a.fatHigh;
+    const o = Object.assign({}, o0b), freq = life.freq || m.freq;
+    if (life.act != null && life.act !== o.act) { o.act = life.act; life.applied.push("평소 생활: " + DIET_ACTS[o.act]); }
+    if (life.style != null && life.style !== o.style) { o.style = life.style; life.applied.push("식사 스타일: " + DIET_STYLES[o.style]); }
+    if (life.freq && life.freq !== +m.freq) life.applied.push("운동 횟수: 주 " + life.freq + "회로 계산 (메모 기준)");
+    if (life.lunch === "box") life.applied.push("점심: 도시락으로");
+    if (life.lunch === "caf") life.applied.push("점심: 구내식당 고르는 법으로");
+    if (life.noBf) life.applied.push("아침: 5분 만에 먹는 간단한 아침으로");
+    if (life.night) life.applied.push("끼니 이름: 밤 근무에 맞춰 '첫 끼·근무 중·퇴근 후'로");
+    if (life.shift) life.applied.push("교대 근무에 맞춘 먹는 순서 안내");
+    if (life.irr) life.applied.push("끼니를 놓칠 때 먹을 간식 챙기기");
     let bmr, how;
     if (a.lbm) { bmr = 370 + 21.6 * a.lbm; how = "인바디 제지방량 " + a.lbm + "kg 기준"; }
     else if (h && age) { bmr = 10 * w + 6.25 * h - 5 * age + (m.sex === "F" ? -161 : 5); how = "키·체중·나이 기준"; }
     else return null;
     // 활동계수: 주 운동 횟수 + 평소 생활
-    const act = r1(({ 2: 1.3, 3: 1.375, 4: 1.45, 5: 1.5 }[m.freq] || 1.375) + [0, 0.1, 0.2][o.act] - (pg.senior ? 0.05 : 0), 3);
+    const act = r1(({ 1: 1.25, 2: 1.3, 3: 1.375, 4: 1.45, 5: 1.5, 6: 1.55, 7: 1.6 }[freq] || 1.375) + [0, 0.1, 0.2][o.act] - (pg.senior ? 0.05 : 0), 3);
     const tdee = bmr * act;
     let adj = fh && DG.fh !== undefined ? DG.fh : DG.adj;
     if (o.g === "체지방 감량" && a.muscleLow && !fh) adj = -0.1;
@@ -1163,9 +1217,11 @@
       const ms = T[i].map((x, j) => {
         const t = ["아침", "점심", "저녁"][j];
         if (x[0] === "free") return strict ? meal(t, "rice", "white", "샐러드") : { t, txt: "먹고 싶은 것 1끼 (천천히 먹고, 단 음료와 술은 빼요)", k: mealK, free: true };
+        if (t === "점심" && life.lunch === "caf") { const r = r10(clamp((mealK - 250) / 1.5, 100, 350)); return { t, txt: "구내식당: 밥 " + bowl(r) + ", 고기·생선·달걀·두부 반찬 먼저 · 국물과 튀김은 조금만", k: mealK, out: true }; }
+        if (t === "아침" && life.noBf) { const q = meal(t, "banana", "egg", "물이나 아메리카노"); q.txt = "5분 아침: " + q.txt.replace("달걀", "삶은 달걀"); return q; }
         if (o.style === 1 && t === "점심") { const r = r10(clamp((mealK - 250) / 1.5, 100, 350)); return { t, txt: "밖에서: " + OUT_LUNCH[i].replace("{b}", bowl(r)), k: mealK, out: true }; }
-        return meal(t, x[0], x[1], x[2]);
-      });
+        const r = meal(t, x[0], x[1], x[2]); if (t === "점심" && life.lunch === "box") r.txt = "도시락: " + r.txt; return r;
+      }).map((x, j) => life.night ? Object.assign(x, { t: ["첫 끼", "근무 중", "퇴근 후"][j] }) : x);
       const sns = Array.from({ length: snackN }, (_, s) => snackOf(i + s));
       const k = ms.reduce((t, x) => t + x.k, 0) + sns.reduce((t, L) => t + snK(L), 0);
       return { d, kcal: r10(k), meals: ms, snack: sns.map(snackTxt).join(snackN > 1 ? " / 자기 전: " : "") };
@@ -1193,7 +1249,7 @@
     if (o.no.length) notes.push(o.no.map(k => DIET_NO[k][0]).join(", ") + "은(는) 식단에서 뺐어요");
     notes.push("2주 동안 체중이 그대로이거나 너무 빨리 변하면 인포데스크에 말씀해 주세요. 다시 맞춰 드려요",
       "숫자는 참고용이에요. 당뇨·신장 질환이 있거나 임신 중이면 꼭 의사와 상의해 주세요");
-    return { o, bmr: Math.round(bmr), tdee: Math.round(tdee), act, adj, kcal, P, F, C, week, how, snackN, bmi: a.bmi || null, water, target,
+    return { o: o0b, e: o, life, freq, bmr: Math.round(bmr), tdee: Math.round(tdee), act, adj, kcal, P, F, C, week, how, snackN, bmi: a.bmi || null, water, target,
       days, protSw, carbSw, supp, notes, mealP: Math.round(mP) };
   }
   const DIET = { goals: Object.keys(DIET_GOALS), acts: DIET_ACTS, styles: DIET_STYLES, no: Object.keys(DIET_NO).map(k => [k, DIET_NO[k][0]]) };
@@ -1585,7 +1641,10 @@ function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove())
 // 덤벨 10kg 미만 1kg·이상 2kg, 바벨 2.5kg
 // ⚖️ 기구마다 kg / lb (파운드) 고르기 (2026-12-09 원장님 일지에서 먼저 · 모두에게 열 때: const unitOn = () => PREVIEW;)
 // 기록은 그 기구 단위 그대로 저장해요. R._u = { 기구id: "lb" }. 단위를 바꾸면 적어 둔 무게도 바꿔 줘요.
-const unitOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+// 새 기능(첫 화면·식단·인바디·쉬는 시간·혈압·kg/lb)을 쓰는 사람. 2026-12-10 원장님 요청으로 7명에게 열었어요. 모두에게 열 때: const newOn = () => PREVIEW;
+const NEW_UI = ["황의현", "이상준", "김규진", "박지현", "강수연", "김지웅", "이마로"];
+const newOn = () => PREVIEW && !!fromLink && NEW_UI.includes(fromLink.name);
+const unitOn = () => newOn();
 const uOf = id => unitOn() && R && R._u && R._u[id] === "lb" ? "lb" : "kg";
 // lb 기구 한 칸: 머신 60lb 미만 5lb·이상 10lb, 원판 기구 130lb 미만 10lb·이상 20lb
 const stepKg = (e, w) => e.eq === "plate" ? (w < 60 ? 5 : 10) : e.eq === "db" || e.eq === "body" ? (w < 10 ? 1 : 2) : e.eq === "bar" ? 2.5 : (w < 30 ? 2.5 : 5);
@@ -1792,8 +1851,34 @@ function bodyPanel() {
 }
 // 🍚 식단: 회원이 고른 설정(목표·목표 체중·생활·식사 스타일·못 먹는 음식)은 기록의 R._diet 에 저장돼요 (센터 시트에도 같이 올라가요). 다음 달로 넘어가도 남아요.
 // 2026-12-07 원장님 일지에서 먼저 (모두에게 열 때: const dietOn = () => PREVIEW;)
-const dietOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const dietOn = () => newOn();
 let dietSetOpen = false;
+// 📝 생활 루틴 메모 (2026-12-10 원장님 일지에서 먼저 · 모두에게 열 때: const lifeOn = () => dietOn();)
+// R._diet.memo 에 저장돼요 (센터 시트에도 같이 올라가요). 생성기 dietLife()가 글을 읽어 식단에 반영해요
+const lifeOn = () => dietOn() && fromLink.name === "황의현";
+let lifeOpen = null;
+function lifeBox(d) {
+  const memo = (R._diet && R._diet.memo) || "", L = d.life || { applied: [], tips: [] }, dis = READONLY ? "disabled" : "";
+  const open = lifeOpen != null ? lifeOpen : !memo;
+  return `<details class="fold life" id="lifeBox" ${open ? "open" : ""}><summary>📝 나의 생활 루틴 ${memo ? "<span class=\"hint\">· 적어 주신 내용으로 맞췄어요</span>" : "<span class=\"lnew\">적어 주세요</span>"}</summary>
+    <p style="margin:6px 0 4px">일상생활 루틴을 적어 주시면 그에 맞춰 식단을 짜 드려요. <b>자세히 적을수록 더 잘 맞춰 드려요.</b></p>
+    <ul class="lq"><li>어떤 일을 하시나요? (사무직, 서서 하는 일, 몸 쓰는 일 등)</li><li>낮에 일하시나요, 밤에 일하시나요? 교대 근무인가요?</li><li>식사를 제때 하실 수 있나요?</li><li>도시락을 챙겨 다니실 수 있나요? (구내식당·외식·편의점)</li><li>일주일에 운동을 몇 번 하실 수 있나요?</li><li>아침은 드시나요? 회식·야식·단 음료는 자주 드시나요?</li></ul>
+    <textarea id="lifeMemo" rows="5" maxlength="800" ${dis} placeholder="예) 사무직이고 9시~6시 근무해요. 점심은 회사 구내식당에서 먹고 도시락은 못 챙겨요. 아침은 거의 안 먹어요. 일주일에 3번 운동할 수 있고, 회식이 한 달에 2번 정도 있어요.">${esc(memo)}</textarea>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:6px"><span class="hint" id="lifeCnt">${memo.length}/800</span>${READONLY ? "" : `<button type="button" class="btn" data-lifesave="1">이 내용으로 식단 다시 짜기</button>`}</div>
+    ${memo ? (L.applied.length ? `<div class="lres"><b>✅ 적어 주신 내용을 보고 이렇게 맞췄어요</b><ul>${L.applied.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="lres"><b>메모를 저장했어요.</b> 직종·근무 시간·도시락·운동 횟수를 조금 더 적어 주시면 식단에 반영돼요.</div>`)
+      + (L.tips.length ? `<div class="lres tip"><b>💡 내 생활에 맞춘 팁</b><ul>${L.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "") : ""}
+  </details>`;
+}
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "lifeMemo") { const c = $("lifeCnt"); if (c) c.textContent = ev.target.value.length + "/800"; } });
+document.addEventListener("toggle", ev => { if (ev.target && ev.target.id === "lifeBox") lifeOpen = ev.target.open; }, true);
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-lifesave]"); if (!b || !lifeOn() || READONLY) return;
+  const v = ($("lifeMemo").value || "").trim().slice(0, 800), D = R._diet = Object.assign({}, R._diet || {});
+  if (v) D.memo = v; else delete D.memo; D.at = today;
+  lifeOpen = true; save(); render();
+  const x = $("lifeBox"); if (x) x.scrollIntoView({ block: "start" });
+  toast(v ? "생활 루틴에 맞춰 식단을 다시 짰어요" : "생활 루틴 메모를 지웠어요");
+});
 const dietNow = () => TRIO_PROGRAM.dietPlan(pg, R._diet);
 function dietPanel() {
   const d = dietNow(); if (!d) return "";
@@ -1810,6 +1895,7 @@ function dietPanel() {
       ${M.map(x => `<div class="dt"><span>${x[0]}</span><b class="num">${x[1]}</b><i>g · ${Math.round(x[2] / sum * 100)}%</i><u style="background:${x[3]};width:${Math.round(x[2] / sum * 100)}%"></u></div>`).join("")}
     </div>
     ${d.target ? `<div class="meal">🎯 ${esc(d.target)}</div>` : ""}
+    ${lifeOn() ? lifeBox(d) : ""}
     <details class="fold" id="dietSet" ${dietSetOpen ? "open" : ""}><summary>⚙️ 내 식단 맞추기 (목표 체중·생활·못 먹는 음식)</summary>
       <div class="dform">
         <label>식단 목표 ${sel("g", D.goals, o.g)}</label>
@@ -1821,7 +1907,7 @@ function dietPanel() {
       </div></details>
     <details class="fold"><summary>📊 어떻게 계산했나요?</summary><ul>
       <li>기초대사량 <b class="num">${d.bmr.toLocaleString()}kcal</b> (${esc(d.how)}): 가만히 있어도 쓰는 에너지</li>
-      <li>하루 소비 <b class="num">${d.tdee.toLocaleString()}kcal</b>: 주 ${pg.member.freq}회 운동 + "${esc(D.acts[o.act])}" (기초대사량 × ${d.act})</li>
+      <li>하루 소비 <b class="num">${d.tdee.toLocaleString()}kcal</b>: 주 ${d.freq}회 운동 + "${esc(D.acts[d.e.act])}" (기초대사량 × ${d.act})</li>
       <li>${esc(o.g)}라서 ${goalTxt} → <b class="num">${d.kcal.toLocaleString()}kcal</b>${d.adj < 0 ? " (기초대사량보다 적게는 안 먹어요)" : ""}</li>
       <li>단백질 ${d.P}g은 체중과 목적에 맞춘 양 (한 끼 약 ${d.mealP}g), 지방은 칼로리의 ${o.g === "바디프로필 준비" ? 20 : 25}%, 나머지는 탄수화물로 채웠어요</li>
       ${d.bmi ? `<li>BMI ${d.bmi}</li>` : ""}</ul></details>
@@ -1914,7 +2000,7 @@ document.addEventListener("click", ev => {
 // ---------- 🏠 첫 화면 메뉴: 식단 / 운동 루틴 / 머신 위치·사용법 ----------
 // 2026-12-07 원장님 요청. 원장님 일지에서 먼저 (모두에게 열 때: const homeOn = () => PREVIEW;)
 // 화면 이동은 주소(#회원 코드)를 바꾸지 않고 history.state 로만 해요. 휴대폰 뒤로 가기를 누르면 첫 화면으로 돌아와요.
-const homeOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const homeOn = () => newOn();
 let VIEW = "home";
 const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
 function goView(v, push) {
@@ -2071,7 +2157,7 @@ function renderInfo() {
 // ---------- 📈 인바디 기록·사진 (2026-12-07 원장님 일지에서 먼저 · 모두에게 열 때: const ibOn = () => PREVIEW;) ----------
 // 숫자 기록은 R._ib = [{d: 측정일, w: 체중, smm: 골격근량, fat: 체지방률, ph: 사진 있음}] (센터 시트에도 같이 올라가요)
 // 사진은 크기가 커서 이 휴대폰(IndexedDB)에만 저장해요. 센터로는 올라가지 않아요.
-const ibOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const ibOn = () => newOn();
 let ibPhoto = null;
 const ibKey = d => key() + "|" + d;
 const ibDB = () => new Promise((ok, no) => { try { const r = indexedDB.open("trio_inbody", 1); r.onupgradeneeded = () => r.result.createObjectStore("ph"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
@@ -2166,8 +2252,8 @@ document.addEventListener("click", ev => {
   });
 });
 // ---------- ⏱ 휴식 시간 자동 계산 + 🩺 운동 전 혈압 (2026-12-07 원장님 일지에서 먼저 · 모두에게 열 때: PREVIEW) ----------
-const restOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
-const bpOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const restOn = () => newOn();
+const bpOn = () => newOn();
 // 혈압 단계 (대한고혈압학회 진료지침 기준을 쉽게 나눔). 그날 회차 기록 R[회차].bp = {s: 수축기, d: 이완기, p: 맥박}
 function bpLevel(s) {
   const b = s && R[s.idx] && R[s.idx].bp;
