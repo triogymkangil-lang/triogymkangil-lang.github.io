@@ -2409,8 +2409,8 @@ function fillSets(idx, id) {
   setTop(r);
 }
 // ---------- 🔄 다른 사람이 쓰고 있을 때 같은 운동의 다른 기구로 바꾸기 (그 회차에만) ----------
-// 2026-12-04 원장님 요청으로 초보 회원에게 열었어요 (중급·상급은 직접 루틴을 짜요). 원장님은 수준과 상관없이 보여요.
-const swapOn = () => PREVIEW && !!pg && (!pg.adv || fromLink.name === "황의현");
+// 2026-12-04 초보 회원에게 열었고, 2026-12-11 원장님 요청으로 중급·상급 회원에게도 열었어요 (수준과 상관없이 모두).
+const swapOn = () => PREVIEW && !!pg;
 // 운동 메모: 오늘 어디까지 했는지 적어 두는 칸 (초·중·상급 모두). 2026-12-07 원장님이 써 보시고 모두에게 열었어요 (닫힌 일지·체험판에는 안 보여요).
 const memoOn = () => PREVIEW;
 const MEMO_MAX = 300;
@@ -2504,7 +2504,7 @@ function sessionCard(s, cells, isToday) {
     ${s.flag ? `<div class="flag">${esc(s.flag)}</div>` : ""}
     ${isToday ? bpHtml(s) : ""}
     ${isToday ? lastMemoHtml(s) : ""}
-    ${isToday && swapOn() && !pg.adv && !doneToday() && !READONLY ? `<div class="swaptip">🔄 쓰려는 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러 보세요. 같은 운동을 하는 비슷한 기구로 오늘만 바꿔 드려요. 무게를 적기 전에만 바꿀 수 있어요.</div>` : ""}
+    ${isToday && swapOn() && !doneToday() && !READONLY ? `<div class="swaptip">🔄 쓰려는 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러 보세요. 같은 운동을 하는 비슷한 기구로 오늘만 바꿔 드려요. 무게를 적기 전에만 바꿀 수 있어요.</div>` : ""}
     ${isToday ? `<details class="fold"><summary>준비운동 10분 보기</summary>${listHtml(s.warm)}</details>` : ""}
     <div style="margin-top:4px">${rowsHtml(s, cells, !S.done && !READONLY)}</div>
     ${isToday ? `<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="${restSec(s.rest)}">시작</button></div>` : ""}
