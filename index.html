@@ -131,8 +131,16 @@
   main{max-width:680px}
   .bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden} .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
   .today{border:2px solid var(--accent)}
-  .exrow{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .exrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
   .exrow:first-of-type{border-top:none}
+  .exrow > div:first-child{grid-column:1/-1}
+  .ckl{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;justify-self:end}
+  .ckl:has(.ck:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .exrow .ps .pin{display:inline-block;margin:6px 6px 0 0}
+  .restrow .restbtn{flex:1 1 100%;padding:10px;font-size:14px;text-align:center}
+  .uline{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .bpf{margin-top:10px}.bpf > summary{font-weight:700}
+  body{word-break:keep-all;overflow-wrap:break-word}
   .exrow .ps{font-family:var(--mono);font-size:12.5px;color:var(--sub)}
   .exrow details{min-width:0} .exrow summary{cursor:pointer;font-weight:700;list-style:none}
   .exrow summary::-webkit-details-marker{display:none}
@@ -163,7 +171,7 @@
   @media (prefers-reduced-motion: reduce){.celebrate .card,.confetti{animation:none}}
   .install{border:1px solid var(--accent);background:var(--accent-soft,var(--soft))}
   .setsel{font-family:inherit;font-size:12px;color:var(--sub);margin-left:6px;white-space:nowrap} .setsel select{font:inherit;padding:1px 2px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink,inherit)}
-  .vbadge{font-size:11px;font-weight:600;color:#fff;background:#e5322d;border-radius:4px;padding:1px 5px;vertical-align:2px}
+  .vbadge{white-space:nowrap;font-size:11px;font-weight:600;color:#fff;background:#e5322d;border-radius:4px;padding:1px 5px;vertical-align:2px}
   .mapbtn{justify-self:start;margin:2px 0 4px;padding:7px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font:600 13px/1.2 inherit;cursor:pointer}
   .exleft{flex:none;display:grid;gap:6px;width:64px}
   .swap{width:64px;min-height:40px;padding:6px 2px;border:1px solid var(--accent);border-radius:8px;background:var(--card);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer}
@@ -207,7 +215,7 @@
   .ibd{font-size:12.5px;font-weight:700;color:var(--sub)}.ibd.good{color:#1f9d5c}.ibd.bad{color:#e5322d}.ibsvg{width:100%;height:auto;display:block;margin-top:4px}
   .ibphbtn{padding:4px 8px}.mcue{margin-top:6px;font-size:13px;line-height:1.55;background:var(--soft);border-radius:8px;padding:6px 8px}.mrow .vbtn{margin-top:6px}
   .restrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.useg{display:inline-flex;margin-left:6px;border:1px solid var(--line);border-radius:99px;overflow:hidden;vertical-align:middle}.useg button{border:0;background:#fff;color:var(--sub);font:700 12px/1 inherit;padding:5px 9px;cursor:pointer}.useg button.on{background:var(--accent,#ff6a1a);color:#fff}
+  .restbtn{padding:6px 10px;border-radius:99px;border:1px solid var(--accent,#ff6a1a);background:#fff6f0;color:#c2410c;font:700 13px/1.2 inherit;cursor:pointer}.restwhy{font-size:11.5px}.useg{display:inline-flex;margin-left:6px;border:1px solid var(--line);border-radius:99px;overflow:hidden;vertical-align:middle}.useg button{border:0;background:#fff;color:var(--sub);font:700 13px/1 inherit;padding:9px 13px;cursor:pointer}.useg button.on{background:var(--accent,#ff6a1a);color:#fff}
   .restbtn.sm{padding:4px 8px;font-size:12px;margin-left:6px;white-space:nowrap}
   #restBar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;width:min(520px,calc(100vw - 20px));display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:#1d1d1f;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
   #restBar[hidden]{display:none}#restBar .rbig{display:grid;min-width:0}#restBar:not(.big) .rhead,#restBar:not(.big) .rprog{display:none}#restBar #restLeft{font-size:24px;font-family:var(--mono)}#restBar .rl{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2033,7 +2041,7 @@ function homeHtml(cur) {
 // 머신 위치·사용법: 오늘 루틴의 기구 → 부위별 모든 기구
 function machineRow(e) {
   return `<div class="mrow">${e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onerror="this.remove()">` : `<span class="exThumb mnone">🏋️</span>`}
-    <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>
+    <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}${ub && !pg.adv ? `<div class="uline">무게 단위 ${ub}<span class="hint"> 파운드(lb)로 된 기구만 바꿔요</span></div>` : ""}</details>
     <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div>
     ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
@@ -2094,7 +2102,7 @@ function boot() {
 }
 function ready() {
   applyProfile(R._p);
-  if (!(+P.freq && P.goal)) return showSetup(false);
+  if (!(+P.freq && P.goal) || (!R._p && fromLink && !DEMO)) return showSetup(false); // 2026-12-16 처음 들어온 회원은 '내 정보 입력'부터
   build();
   // 운동 수준 칸이 생기기 전에 정보를 넣은 회원: 수준을 한 번만 골라 달라고 해요 (안 고르면 초보로 봐요)
   if (!P.exp && !READONLY) { showSetup(true); $("setupErr").textContent = "새로 생긴 '운동 수준'을 골라 주세요. 중급·상급은 세트 수와 횟수를 직접 정할 수 있어요."; }
@@ -2114,7 +2122,7 @@ function showSetup(edit, next) {
   $("hSub").textContent = next ? (pg.month + 1) + "개월차 프로그램 만들기" : edit ? "내 정보 고치기" : "4주 운동 프로그램 만들기";
   $("setupTitle").textContent = next ? (pg.month + 1) + "개월차 시작 전에 정보를 확인해 주세요" : edit ? "내 정보 고치기" : "내 정보를 알려 주세요";
   setChip("sex", P.sex === "F" ? "F" : P.sex === "M" ? "M" : "");
-  setChip("freq", +P.freq || ""); setChip("goal", P.goal || ""); setChip("exp", P.exp ?? "");
+  setChip("freq", +P.freq || ""); setChip("goal", P.goal || ""); setChip("exp", P.exp ?? (edit ? "" : "0")); // 처음이면 초보로 골라 둬요
   $("sAge").value = P.age || ""; $("sH").value = P.height || ""; $("sW").value = P.weight || ""; $("sM").value = P.smm || ""; $("sF").value = P.fat || "";
   document.querySelectorAll("input[name=freq]").forEach(i => i.disabled = locked);
   $("setupErr").textContent = locked ? "운동을 시작한 뒤라 주 횟수는 이번 달엔 그대로예요(출석률 기준). 운동 목적과 운동 수준은 바꿀 수 있어요." : "";
@@ -2130,9 +2138,9 @@ $("setupGo").onclick = () => {
   const sex = chipVal("sex"), freq = +chipVal("freq"), goal = chipVal("goal"), exp = chipVal("exp");
   const age = numIn("sAge", 10, 99), height = numIn("sH", 100, 230), weight = numIn("sW", 25, 250), smm = numIn("sM", 5, 80), fat = numIn("sF", 3, 70);
   const miss = [!sex && "성별", (age === "" || age === null) && "나이", !exp && "운동 수준", !freq && "주 몇 회", !goal && "운동 목적"].filter(Boolean);
-  if (miss.length) { $("setupErr").textContent = miss.join(", ") + "을(를) 골라 주세요."; return; }
+  if (miss.length) { $("setupErr").textContent = "아직 안 고른 칸이 있어요: " + miss.join(" · "); $("setupErr").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   const bad = [height === null && "키", weight === null && "체중", smm === null && "골격근량", fat === null && "체지방률"].filter(Boolean);
-  if (bad.length) { $("setupErr").textContent = bad.join(", ") + " 숫자를 다시 확인해 주세요."; return; }
+  if (bad.length) { $("setupErr").textContent = bad.join(" · ") + " 숫자를 다시 확인해 주세요."; $("setupErr").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   const first = !(+P.freq && P.goal);
   const ibPrev = { w: P.weight, smm: P.smm, fat: P.fat, at: R._p && R._p.at };
   const now = new Date(), at = today + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
@@ -2278,11 +2286,11 @@ function bpHtml(s) {
   if (!bpOn() || READONLY) return "";
   const b = (R[s.idx] && R[s.idx].bp) || {}, L = bpLevel(s), dis = R[s.idx] && R[s.idx].done ? "disabled" : "";
   const pulse = +b.p >= 100 ? " 맥박이 빠른 편이에요(" + b.p + "회). 2~3분 더 쉬고 시작해요." : "";
-  return `<div class="bp"><b>🩺 운동 전 혈압</b> <span class="hint">센터 혈압계로 재고 적어 주세요</span>
+  return `<details class="fold bpf" ${b.s || b.d || b.p ? "open" : ""}><summary>🩺 운동 전 혈압·맥박 <span class="hint">(선택)</span>${L.lv ? ` · <b style="color:${L.c}">${esc(L.t)}</b>` : ""}</summary><div class="bp"><span class="hint">센터 혈압계로 재고 적어 주세요. 몰라도 운동할 수 있어요.</span>
     <div class="bpin"><label>위(수축기)<input type="number" inputmode="numeric" min="60" max="260" data-bp="s" data-bps="${s.idx}" value="${esc(b.s || "")}" placeholder="120" ${dis}></label><span>/</span>
       <label>아래(이완기)<input type="number" inputmode="numeric" min="30" max="160" data-bp="d" data-bps="${s.idx}" value="${esc(b.d || "")}" placeholder="80" ${dis}></label>
       <label>맥박<input type="number" inputmode="numeric" min="30" max="220" data-bp="p" data-bps="${s.idx}" value="${esc(b.p || "")}" placeholder="선택" ${dis}></label></div>
-    ${L.lv ? `<div class="bpres" style="border-color:${L.c}"><b style="color:${L.c}">${esc(L.t)}</b> <span class="num">${b.s}/${b.d}</span><br>${esc(L.msg + pulse)}</div>` : `<p class="hint" style="margin:6px 0 0">혈압에 맞춰 오늘 무게와 쉬는 시간을 자동으로 맞춰 드려요.</p>`}${hrTip()}</div>`;
+    ${L.lv ? `<div class="bpres" style="border-color:${L.c}"><b style="color:${L.c}">${esc(L.t)}</b> <span class="num">${b.s}/${b.d}</span><br>${esc(L.msg + pulse)}</div>` : `<p class="hint" style="margin:6px 0 0">혈압에 맞춰 오늘 무게와 쉬는 시간을 자동으로 맞춰 드려요.</p>`}${hrTip()}</div></details>`;
 }
 document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || !t.dataset.bp || !bpOn() || READONLY) return;
@@ -2318,7 +2326,7 @@ const restWhy = (s, e, c, i) => restCalc(s, e, c, i).why.join("·");
 const restTxt = t => t >= 60 ? Math.floor(t / 60) + "분" + (t % 60 ? " " + t % 60 + "초" : "") : t + "초";
 // 세트마다 붙는 작은 쉬기 버튼 (중급·상급)
 const restMini = (s, e, c, i) => { const r = restCalc(s, e, c, i); return `<button type="button" class="restbtn sm" data-rest="${r.t}" data-restname="${esc(e.n)} ${i + 1}세트" title="${esc(r.why.join("·"))}" aria-label="${esc(e.n)} ${i + 1}세트 끝, ${restTxt(r.t)} 쉬기 (${esc(r.why.join(", "))})">⏱ ${restTxt(r.t)}</button>`; };
-const restBtn = (s, e, c) => { const t = restFor(s, e, c); return `<button type="button" class="restbtn" data-rest="${t}" data-restname="${esc(e.n)}" aria-label="${esc(e.n)} 세트 끝, ${restTxt(t)} 쉬기">⏱ 세트 끝 · ${restTxt(t)} 쉬기</button><span class="hint restwhy">${esc(restWhy(s, e, c))}</span>`; };
+const restBtn = (s, e, c) => { const t = restFor(s, e, c); return `<button type="button" class="restbtn" data-rest="${t}" data-restname="${esc(e.n)}" aria-label="${esc(e.n)} 세트 끝, ${restTxt(t)} 쉬기">⏱ 세트 끝 · ${restTxt(t)} 쉬기</button><span class="hint restwhy">${esc(restWhy(s, e, c))} 기준</span>`; };
 // 화면 아래에 따라다니는 휴식 타이머 (휴대폰을 껐다 켜도 남은 시간이 맞아요)
 // 쉬는 시간 타이머: 처음엔 화면 가득 주황색 큰 숫자 (작게 누르면 아래 막대로)
 let restT = null, restEnd = 0, restAC = null, restBig = true, restTot = 0;
@@ -2449,11 +2457,11 @@ function rowsHtml(s, cells, editable) {
     const [defS, defR] = presDef(e);
     const opt =(L, v) => L.map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
     const setSel = !c.core && pg.adv ? ` <label class="setsel">세트 <select data-s="${s.idx}" data-e="${e.id}" data-k="s" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 수">${opt([1, 2, 3, 4, 5, 6, 7, 8], myS || defS)}</select></label>` : "";
-    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${ub}${pinHtml(e)}</div>${rb}</div></div>`;
+    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${pg.adv ? ub : ""}${pinHtml(e)}</div>${rb}</div></div>`;
     if (c.core) {
       const d = R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d;
       return `<div class="exrow"><div>${name}</div><span class="hint">맨몸</span>
-        <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 완료"></div>`;
+        <label class="ckl"><input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 완료"><span>다 했어요</span></label></div>`;
     }
     const has = rec.w !== undefined && rec.w !== "";
     const val = has ? rec.w : fmt(c.sug);
@@ -2464,17 +2472,17 @@ function rowsHtml(s, cells, editable) {
         const st = sets[i] || {}, hw = st.w !== undefined && st.w !== "";
         const wv = hw ? st.w : (has ? rec.w : fmt(c.sug)), rv = +st.r || R0;
         return `<div class="setrow"><span class="sn">${i + 1}세트</span>
-          <span class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" data-k="sw" data-i="${i}" class="${!hw ? "sug" : ""}" value="${esc(wv ?? "")}" placeholder="${e.eq === "body" ? "맨몸" : U}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 무게"><span>${U}</span></span>
+          <span class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" data-k="sw" data-i="${i}" class="${!hw ? "sug" : ""}" value="${esc(wv ?? "")}" placeholder="${e.eq === "body" ? "맨몸" : "무게"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 무게"><span>${U}</span></span>
           <label class="setsel">× <select data-s="${s.idx}" data-e="${e.id}" data-k="sr" data-i="${i}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} ${i + 1}세트 횟수">${opt(REPS, REPS.includes(rv) ? rv : 12)}</select> 회</label>${restHere ? restMini(s, e, c, i) : ""}</div>`;
       }).join("");
       return `<div class="exrow"><div>${name}</div><span class="hint num">${has ? "최고 " + fmt(+rec.w) + U : ""}</span>
-      <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료">
+      <label class="ckl"><input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료"><span>다 했어요</span></label>
       <div class="sets">${rows}</div>
       <div class="why ${c.tone}">${c.sug != null ? "추천 " + fmt(c.sug) + U + " · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""} · 세트마다 무게와 횟수를 바꿔 적을 수 있어요${restHere ? " · ⏱ 쉬는 시간은 그 세트의 무게·횟수로 바뀌어요" : ""}</div></div>`;
     }
     return `<div class="exrow"><div>${name}</div>
-      <div class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" class="${!has && c.sug != null ? "sug" : ""}" value="${esc(val)}" placeholder="${e.eq === "body" ? "맨몸" : U}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 무게"><span>${U}</span></div>
-      <input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료">
+      <div class="wbox"><input type="number" inputmode="decimal" step="0.5" min="0" data-s="${s.idx}" data-e="${e.id}" class="${!has && c.sug != null ? "sug" : ""}" value="${esc(val)}" placeholder="${e.eq === "body" ? "맨몸" : "무게"}" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 무게"><span>${U}</span></div>
+      <label class="ckl"><input class="ck" type="checkbox" data-s="${s.idx}" data-e="${e.id}" ${rec.d ? "checked" : ""} ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 모두 완료"><span>다 했어요</span></label>
       <div class="why ${c.tone}">${!has && c.sug != null ? "추천 " + fmt(c.sug) + U + " · " : ""}${esc(c.why)}${c.est ? " (예상)" : ""}</div></div>`;
   }).join("");
 }
@@ -2505,7 +2513,7 @@ function sessionCard(s, cells, isToday) {
     ${s.flag ? `<div class="flag">${esc(s.flag)}</div>` : ""}
     ${isToday ? bpHtml(s) : ""}
     ${isToday ? lastMemoHtml(s) : ""}
-    ${isToday && swapOn() && !doneToday() && !READONLY ? `<div class="swaptip">🔄 쓰려는 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러 보세요. 같은 운동을 하는 비슷한 기구로 오늘만 바꿔 드려요. 무게를 적기 전에만 바꿀 수 있어요.</div>` : ""}
+    ${isToday && swapOn() && !doneToday() && !READONLY ? `<div class="swaptip">🔄 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러요. 비슷한 기구로 오늘만 바꿔 드려요.</div>` : ""}
     ${isToday ? `<details class="fold"><summary>준비운동 10분 보기</summary>${listHtml(s.warm)}</details>` : ""}
     <div style="margin-top:4px">${rowsHtml(s, cells, !S.done && !READONLY)}</div>
     ${isToday ? `<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="${restSec(s.rest)}">시작</button></div>` : ""}
@@ -2545,10 +2553,11 @@ function render() {
       <p class="sub">출석률 ${pct}% (${ms.done}/${ms.total}회)예요. 다음 달 프로그램은 출석 ${Math.round(THRESH * 100)}% 이상일 때 열려요.</p>
       <p class="hint" style="margin:0">센터에 알려 드렸어요. 인포데스크에서 운동 시간과 횟수를 같이 맞춰 보는 상담을 도와드릴게요. 상담 뒤에 다음 달을 열어 드려요.</p></section>`;
   }
-  if (!READONLY) h += attendPanel();
-  h += bodyPanel();
+  // 2026-12-16 오늘 할 운동을 맨 위로 (출석률·레벨은 그 아래)
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
   if (cur) h += sessionCard(cur, cells[cur.idx], true);
+  if (!READONLY) h += attendPanel();
+  h += bodyPanel();
   if (ibOn()) h += ibPanel(); // 오늘 운동 아래
   if (dietOn() && !homeOn()) h += dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
 
@@ -2597,7 +2606,7 @@ $("out").addEventListener("change", e => {
   const t = e.target, si = t.dataset.s, ei = t.dataset.e; if (!si) return;
   R[si] = R[si] || {}; R[si].ex = R[si].ex || {}; const r = R[si].ex[ei] = R[si].ex[ei] || {};
   const k = t.dataset.k;
-  if (t.type === "checkbox") { r.d = t.checked; if (pg.adv) fillSets(+si, ei); else { const inp = t.parentElement.querySelector('input[type=number]'); if (inp && (r.w === undefined || r.w === "") && inp.value !== "") r.w = inp.value; } }
+  if (t.type === "checkbox") { r.d = t.checked; if (pg.adv) fillSets(+si, ei); else { const inp = t.closest('.exrow').querySelector('input[type=number]'); if (inp && (r.w === undefined || r.w === "") && inp.value !== "") r.w = inp.value; } }
   else if (k === "s") { r.s = +t.value; if (r.sets) { r.sets = r.sets.slice(0, r.s); setTop(r); } }
   else if (k === "r") r.r = +t.value;
   else if (k === "sw" || k === "sr") { fillSets(+si, ei); const st = r.sets[+t.dataset.i] = r.sets[+t.dataset.i] || {}; if (k === "sw") st.w = t.value; else st.r = +t.value; setTop(r); }
@@ -2609,6 +2618,14 @@ $("out").addEventListener("toggle", e => { const d = e.target.dataset && e.targe
 $("out").addEventListener("click", e => {
   const f = e.target.dataset.finish, u = e.target.dataset.undo;
   if (f && doneToday()) { toast("오늘은 이미 운동을 마쳤어요. 다음 운동은 내일 기록해 주세요"); return; }
+  if (f) {
+    // 2026-12-16 실수로 누르지 않게: 체크한 운동이 없거나 덜 했으면 한 번 물어봐요
+    const s0 = pg.sessions.find(x => x.idx === +f), ex0 = (R[f] && R[f].ex) || {}, list = s0 ? s0.ex : [];
+    const doneN = list.filter(e => ex0[e.id] && ex0[e.id].d).length, left = list.length - doneN;
+    const q = doneN === 0 ? "아직 '다 했어요'를 체크한 운동이 없어요.\n\n오늘 운동을 마칠까요?\n(마치면 오늘 1회 출석으로 기록돼요)"
+      : left > 0 ? "체크하지 않은 운동이 " + left + "개 있어요. 이 운동은 '다 못 했어요'로 기록돼요.\n\n오늘 운동을 마칠까요?" : "";
+    if (q && !confirm(q)) return;
+  }
   if (f) { const lv0 = levelOf(totalDone()); finish(+f); const lv1 = levelOf(totalDone()); if (lv1 > lv0) setTimeout(() => celebrate(lv1), 300); const n = current(); toast(n ? f + "회차 완료! 다음 " + n.idx + "회차 무게가 정해졌어요" : pg.month + "개월차 완주! 수고 많으셨어요"); window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (u) { R[u] = R[u] || {}; R[u].done = false; save(); render(); }
   if (e.target.dataset.next) showSetup(true, true);
