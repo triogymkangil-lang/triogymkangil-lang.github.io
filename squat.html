@@ -24,8 +24,9 @@ main{padding:14px 16px 40px;display:grid;gap:14px}
 @keyframes p{to{opacity:.3}}
 @media(prefers-reduced-motion:reduce){#status.load i{animation:none}}
 #stage{position:relative;background:#000;border-radius:18px;overflow:hidden;min-height:220px;display:grid;place-items:center}
-#stage video,#stage canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
-#stage canvas{position:absolute;inset:0;margin:auto;pointer-events:none}
+#wrap{position:relative;max-width:100%;line-height:0}
+#wrap video{display:block;max-width:100%;max-height:70vh;width:auto;height:auto}
+#wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #empty{color:#fff;text-align:center;padding:30px 18px;font-weight:700}
 #empty span{display:block;font-weight:400;opacity:.8;font-size:14px;margin-top:6px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -35,6 +36,10 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 #status button{min-height:44px;font-size:15px;padding:8px 12px}
 .pick input{position:absolute;opacity:0;width:1px;height:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{flex-direction:column;gap:2px;min-height:64px;font-size:17px}
+.seg button small{font-size:13px;font-weight:400}
+.seg button[aria-pressed=true]{background:var(--or);color:#fff}
 #board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tile{background:var(--soft);border-radius:16px;padding:12px;text-align:center}
 .tile b{display:block;font-size:clamp(34px,11vw,56px);line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
@@ -59,10 +64,13 @@ ul{margin:6px 0 0;padding-left:20px}
 
   <div id="stage">
     <div id="empty">옆에서 찍은 스쿼트 영상을 골라 주세요<span>머리부터 발끝까지 다 보이게 찍으면 정확해요</span></div>
-    <video id="vid" playsinline muted hidden></video>
-    <canvas id="cv" hidden></canvas>
+    <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
   </div>
 
+  <div class="seg" role="group" aria-label="분석 정확도">
+    <button type="button" id="mLite" aria-pressed="true">빠르게<small>기본 · 6MB</small></button>
+    <button type="button" id="mHeavy" aria-pressed="false">정밀하게<small>기구에 가려질 때 · 30MB</small></button>
+  </div>
   <div class="btns">
     <label class="pick" id="pickL">영상 고르기<input id="file" type="file" accept="video/*"></label>
     <button id="play" class="main" type="button" disabled>▶ 분석 시작</button>
@@ -92,7 +100,8 @@ ul{margin:6px 0 0;padding-left:20px}
       <li>MediaPipe 포즈 인식으로 몸의 관절 33개를 찾아 영상 위에 선으로 그려요.</li>
       <li>엉덩이–무릎–발목이 만드는 각도(무릎 각도)를 재요. 잘 보이는 쪽 다리를 써요.</li>
       <li>무릎 각도가 <b>100° 이하</b>로 내려갔다가 다시 <b>160° 이상</b>으로 일어서면 1회로 세요. 일어서기 전에는 다시 세지 않아서 같은 동작을 두 번 세지 않아요.</li>
-      <li>관절이 잘 안 보이는 순간은 세지 않아요. 영상을 뒤로 돌리면 처음부터 다시 세요.</li>
+      <li>한 순간만 튀는 각도는 무시하고(최근 5개 중간값), 2번 연속 100° 이하일 때만 앉은 걸로 봐요.</li>
+      <li>관절이 잘 안 보이는 순간은 세지 않아요. 랙·원판에 다리가 가리면 「정밀하게」가 더 잘 찾아요. 영상을 뒤로 돌리면 처음부터 다시 세요.</li>
       <li>영상은 이 휴대폰(브라우저) 안에서만 분석하고 어디로도 보내지 않아요.</li>
     </ul>
   </details>
@@ -107,7 +116,7 @@ const $ = id => document.getElementById(id);
 const DOWN = 100, UP = 160, MINVIS = 0.5, MINGAP = 0.35; // 각도 기준(°), 관절 보이는 정도, 회 사이 최소 시간(초)
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
 let lm = null, mode = "", busy = false, lastTs = 0, lastT = -1, url = "";
-let count = 0, state = "wait", minA = 999, sm = null, lastRepT = -9, reps = [];
+let count = 0, state = "wait", minA = 999, sm = null, lastRepT = -9, reps = [], buf = [], downN = 0, seen = 0, hidden = 0;
 
 const setStatus = (cls, txt, retry) => {
   st.className = cls; $("stxt").textContent = txt;
@@ -115,33 +124,38 @@ const setStatus = (cls, txt, retry) => {
   if (retry) { const b = document.createElement("button"); b.type = "button"; b.textContent = "다시 시도"; b.onclick = load; st.appendChild(b); }
 };
 
-async function make(V, delegate) {
+async function make(V, delegate, model) {
   return V.PoseLandmarker.createFromOptions(
     { wasmLoaderPath: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/vision_wasm_internal.js", wasmBinaryPath: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/vision_wasm_internal.wasm" },
-    { baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate }, runningMode: "VIDEO", numPoses: 1,
+    { baseOptions: { modelAssetPath: MODELS[model], delegate }, runningMode: "VIDEO", numPoses: 1,
       minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
 }
-let V = null;
+let V = null, MODEL = "lite";
+const MODELS = { lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", heavy: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task" };
 async function load() {
-  setStatus("load", "자세 인식 모델을 불러오는 중이에요… (처음엔 10~30초 걸릴 수 있어요)");
+  const want = MODEL; lm?.close?.(); lm = null; sync();
+  setStatus("load", (want === "heavy" ? "정밀 모델(30MB)" : "자세 인식 모델") + "을 불러오는 중이에요… (처음엔 10~30초, 정밀은 더 걸릴 수 있어요)");
   try { V = V || await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs"); }
   catch (e) { return setStatus("err", "프로그램 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요. (" + (e.message || e) + ")", true); }
-  try { lm = await make(V, "GPU"); mode = "GPU"; }
+  try { lm = await make(V, "GPU", want); mode = "GPU"; }
   catch (e1) {
     setStatus("load", "그래픽(GPU)으로는 안 돼서 CPU로 다시 불러오는 중이에요…");
-    try { lm = await make(V, "CPU"); mode = "CPU"; }
+    try { lm = await make(V, "CPU", want); mode = "CPU"; }
     catch (e2) { lm = null; return setStatus("err", "자세 인식 모델을 불러오지 못했어요. (" + (e2.message || e2) + ")", true); }
   }
-  setStatus("ok", "준비됐어요 · " + (mode === "GPU" ? "그래픽(GPU)" : "CPU") + "로 분석해요");
+  if (want !== MODEL) return;
+  lastTs = 0; setStatus("ok", "준비됐어요 · " + (want === "heavy" ? "정밀 모델 · " : "") + (mode === "GPU" ? "그래픽(GPU)" : "CPU") + "로 분석해요");
   sync();
 }
 
+const pickModel = m => { if (m === MODEL && lm) return; MODEL = m; $("mLite").setAttribute("aria-pressed", m === "lite"); $("mHeavy").setAttribute("aria-pressed", m === "heavy"); vid.pause(); if (vid.src) { vid.currentTime = 0; reset(); } load(); };
+$("mLite").onclick = () => pickModel("lite"); $("mHeavy").onclick = () => pickModel("heavy");
 const sync = () => { const has = !!vid.src && !!lm; $("play").disabled = !has; $("again").disabled = !has; $("slow").disabled = !vid.src; };
 
 $("file").onchange = e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   if (url) URL.revokeObjectURL(url);
-  url = URL.createObjectURL(f); vid.src = url; vid.hidden = false; cv.hidden = false; $("empty").hidden = true;
+  url = URL.createObjectURL(f); vid.src = url; $("wrap").hidden = false; $("empty").hidden = true;
   reset(); $("msg").textContent = "영상을 불러왔어요. 「분석 시작」을 눌러 주세요.";
   $("pickL").firstChild.textContent = "다른 영상 고르기";
   sync();
@@ -150,13 +164,17 @@ vid.onloadedmetadata = () => { cv.width = vid.videoWidth; cv.height = vid.videoH
 vid.onerror = () => { $("msg").textContent = "이 영상은 열 수 없어요. 휴대폰으로 찍은 mp4 영상을 골라 주세요."; };
 
 function reset() {
-  count = 0; state = "wait"; minA = 999; sm = null; lastRepT = -9; reps = []; lastT = -1;
+  count = 0; state = "wait"; minA = 999; sm = null; lastRepT = -9; reps = []; lastT = -1; buf = []; downN = 0; seen = 0; hidden = 0;
   $("cnt").textContent = "0"; $("ang").textContent = "–"; $("pos").textContent = "–"; $("side").innerHTML = "&nbsp;"; showReps();
 }
 $("play").onclick = () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); };
 vid.onplay = () => { $("play").textContent = "❚❚ 멈춤"; loop(); };
 vid.onpause = () => { $("play").textContent = "▶ 이어서 분석"; };
-vid.onended = () => { $("play").textContent = "▶ 다시 보기"; $("msg").textContent = "영상이 끝났어요. 스쿼트 " + count + "회를 셌어요."; };
+vid.onended = () => {
+  $("play").textContent = "▶ 다시 보기";
+  const hid = seen ? hidden / seen : 0;
+  $("msg").textContent = "영상이 끝났어요. 스쿼트 " + count + "회를 셌어요." + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 다리가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 다리 전체가 보이게 찍어 주세요." : "");
+};
 $("again").onclick = () => { vid.pause(); vid.currentTime = 0; reset(); $("msg").textContent = "처음부터 다시 세요."; vid.play().catch(() => {}); };
 $("slow").onclick = () => { const on = vid.playbackRate === 1; vid.playbackRate = on ? 0.5 : 1; $("slow").setAttribute("aria-pressed", on); $("slow").textContent = on ? "보통 속도로" : "느리게 (0.5배)"; };
 vid.onseeked = () => { if (vid.currentTime < lastT - 0.05) { reset(); $("msg").textContent = "앞으로 돌려서 처음부터 다시 세요."; } };
@@ -183,14 +201,16 @@ function step() {
     lastTs = Math.max(lastTs + 1, performance.now());
     const r = lm.detectForVideo(vid, lastTs), p = r.landmarks && r.landmarks[0];
     lastT = vid.currentTime;
-    if (!p) { draw(null); $("ang").textContent = "–"; $("msg").textContent = "사람이 보이지 않아요. 몸 전체가 나오는 영상인지 확인해 주세요."; return; }
+    seen++;
+    if (!p) { hidden++; draw(null); $("ang").textContent = "–"; $("msg").textContent = "사람이 보이지 않아요. 몸 전체가 나오는 영상인지 확인해 주세요."; return; }
     const L = [p[23], p[25], p[27]], R = [p[24], p[26], p[28]];
     const vl = Math.min(...L.map(vis)), vr = Math.min(...R.map(vis)), use = vl >= vr ? L : R;
     const sideTxt = vl >= vr ? "왼쪽 다리" : "오른쪽 다리";
     draw(p, use);
-    if (Math.max(vl, vr) < MINVIS) { $("ang").textContent = "–"; $("side").textContent = "다리가 잘 안 보여요"; $("msg").textContent = "다리가 잘 안 보이는 순간은 세지 않아요."; return; }
+    if (Math.max(vl, vr) < MINVIS) { hidden++; $("ang").textContent = "–"; $("side").textContent = "다리가 잘 안 보여요"; $("msg").textContent = "다리가 잘 안 보이는 순간은 세지 않아요."; return; }
     const a = angle(...use); if (a == null) return;
-    sm = sm == null ? a : sm * 0.5 + a * 0.5; // 흔들림 줄이기
+    buf.push(a); if (buf.length > 5) buf.shift();
+    sm = [...buf].sort((x, y) => x - y)[buf.length >> 1]; // 최근 5개 중간값: 한 프레임만 튀는 값은 무시해요
     $("ang").textContent = Math.round(sm) + "°"; $("side").textContent = sideTxt;
     count1(sm);
     $("msg").textContent = "";
@@ -203,10 +223,10 @@ function step() {
 function count1(a) {
   const t = vid.currentTime;
   if (state === "wait") { if (a >= UP) state = "up"; }
-  else if (state === "up") { if (a <= DOWN) { state = "down"; minA = a; } }
+  else if (state === "up") { if (a <= DOWN) { if (++downN >= 2) { state = "down"; minA = a; } } else downN = 0; }
   else if (state === "down") {
     minA = Math.min(minA, a);
-    if (a >= UP && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(minA), t }); state = "up"; minA = 999; $("cnt").textContent = count; showReps(); }
+    if (a >= UP && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(minA), t }); state = "up"; downN = 0; minA = 999; $("cnt").textContent = count; showReps(); }
   }
   $("pos").textContent = state === "wait" ? "준비" : state === "down" ? "앉음" : a <= DOWN + 20 ? "내려가는 중" : a < UP ? "움직이는 중" : "서 있음";
 }

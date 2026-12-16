@@ -194,6 +194,7 @@
   .diet .dno{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}.diet .dno label{display:flex;align-items:center;gap:4px;font-size:13.5px}
   .diet .dsw{margin-top:8px;font-size:13.5px;line-height:1.55}.diet .dsw b{display:block}.diet .dalt{font-size:12px}
   .home{display:grid;gap:10px}.home .hhead h2{margin:2px 0 0}.home .hhead p{margin:2px 0 0}
+  a.hcard{text-decoration:none;color:inherit}
   .hcard{display:grid;grid-template-columns:56px 1fr 28px;gap:12px;align-items:center;width:100%;text-align:left;padding:16px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)}
   .hcard:active{transform:scale(.99)}
   .hicon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px}
@@ -2010,6 +2011,8 @@ document.addEventListener("click", ev => {
 // 2026-12-07 원장님 요청. 원장님 일지에서 먼저 (모두에게 열 때: const homeOn = () => PREVIEW;)
 // 화면 이동은 주소(#회원 코드)를 바꾸지 않고 history.state 로만 해요. 휴대폰 뒤로 가기를 누르면 첫 화면으로 돌아와요.
 const homeOn = () => newOn();
+// 2026-12-17 스쿼트 자세 체크(squat.html): 원장님 일지에서 먼저. 모두에게 열 때: const squatOn = () => homeOn();
+const squatOn = () => homeOn() && fromLink.name === "황의현";
 let VIEW = "home";
 const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
 function goView(v, push) {
@@ -2036,6 +2039,10 @@ function homeHtml(cur) {
     ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "운동친구", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "운동친구", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
+    ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html" target="_blank" rel="noopener">
+      <span class="hicon" aria-hidden="true">📹</span>
+      <span class="htxt"><span class="htag">운동친구</span><b>스쿼트 자세 체크</b><span class="hdesc">옆에서 찍은 스쿼트 영상으로 무릎 각도·반복 수 보기 · 영상은 휴대폰 안에서만 분석</span></span>
+      <span class="harrow" aria-hidden="true">→</span></a>` : ""}
   </section>`;
 }
 // 머신 위치·사용법: 오늘 루틴의 기구 → 부위별 모든 기구
