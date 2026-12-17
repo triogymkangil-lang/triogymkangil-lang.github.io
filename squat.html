@@ -40,6 +40,16 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .seg button{flex-direction:column;gap:2px;min-height:64px;font-size:17px}
 .seg button small{font-size:13px;font-weight:400}
 .seg button[aria-pressed=true]{background:var(--or);color:#fff}
+#ana{background:#14161c;color:#fff;border-radius:18px 18px 0 0;padding:14px 16px 12px;display:grid;gap:8px;margin-bottom:-14px}
+#ana b{font-size:22px;font-weight:900}
+#ana span{font-size:14px;opacity:.8}
+.abar{height:8px;border-radius:5px;background:#2c3038;overflow:hidden}
+.abar i{display:block;height:100%;width:0;background:#c8f03c;border-radius:5px;transition:width .2s}
+#ana:not([hidden]) + #stage{border-radius:0 0 18px 18px}
+#tag{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:10px;background:rgba(20,22,28,.78);color:#fff;font-size:14px;font-weight:700;line-height:1.3}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}
+.chips button{flex:none;min-height:48px;padding:8px 16px;font-size:16px;border-radius:24px}
+.chips button[aria-pressed=true]{background:var(--or);color:#fff}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .exs button[aria-pressed=true]{background:var(--or);color:#fff}
 .th{background:var(--soft);border-radius:16px;padding:14px}
@@ -73,10 +83,16 @@ ul{margin:6px 0 0;padding-left:20px}
 <main>
   <div id="status" class="load" role="status" aria-live="polite"><i></i><span id="stxt">자세 인식 모델을 불러오는 중이에요…</span></div>
 
+  <div id="ana" hidden>
+    <b id="anaT">분석 중이에요</b>
+    <div class="abar"><i id="anaBar"></i></div>
+    <span id="anaS">몸 33개 점을 따라가는 중… 0%</span>
+  </div>
   <div id="stage">
     <div id="empty"><span id="emptyT" style="display:inline;font-size:inherit;opacity:1;margin:0">운동 종목을 고르고 영상을 골라 주세요</span><span id="emptyS">머리부터 발끝까지 다 보이게 찍으면 정확해요</span></div>
-    <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
+    <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas><div id="tag" hidden></div></div>
   </div>
+  <div id="chips" class="chips" hidden aria-label="회차로 가기"></div>
 
   <div>
     <h2 style="margin:0 0 8px">종목</h2>
@@ -122,7 +138,8 @@ ul{margin:6px 0 0;padding-left:20px}
   <details>
     <summary>어떻게 세나요?</summary>
     <ul>
-      <li>MediaPipe 포즈 인식으로 몸의 관절 33개를 찾아 영상 위에 선으로 그려요. 잘 보이는 쪽(왼쪽·오른쪽)을 골라 각도를 재요.</li>
+      <li>분석이 끝나면 영상을 눌러 관절선과 함께 다시 볼 수 있고, 「1회·2회…」를 누르면 그 회차에서 가장 깊은 순간으로 가요.</li>
+      <li>MediaPipe 포즈 인식으로 몸의 관절 33개를 찾아 영상 위에 선으로 그려요. 기구에 가려 잘 안 보이는 점은 흐리게 그려요. 잘 보이는 쪽(왼쪽·오른쪽)을 골라 각도를 재요.</li>
       <li><b>스쿼트</b>: 엉덩이–무릎–발목 (무릎 각도). 서 있음 → 앉음 → 다시 서 있음 = 1회</li>
       <li><b>풀업·벤치프레스</b>: 어깨–팔꿈치–손목 (팔꿈치 각도). 팔 폄 → 굽힘 → 다시 폄 = 1회</li>
       <li><b>데드리프트(컨벤셔널)</b>: 어깨–엉덩이–무릎 (엉덩이 각도). 바닥 자세 → 일어섬 → 다시 바닥 자세 = 1회. 팔은 계속 펴 있어서 팔꿈치 대신 엉덩이 각도를 써요.</li>
@@ -170,6 +187,7 @@ let EXK = "squat", TH = { hi: 160, lo: 100 };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
 let lm = null, mode = "", busy = false, lastTs = 0, lastT = -1, url = "";
+let frames = [], extT = 0, viewing = false;
 let count = 0, state = "wait", ext = null, sm = null, lastRepT = -9, reps = [], buf = [], downN = 0, seen = 0, hidden = 0;
 
 const setStatus = (cls, txt, retry) => {
@@ -218,6 +236,7 @@ vid.onloadedmetadata = () => { cv.width = vid.videoWidth; cv.height = vid.videoH
 vid.onerror = () => { $("msg").textContent = "이 영상은 열 수 없어요. 휴대폰으로 찍은 mp4 영상을 골라 주세요."; };
 
 function reset() {
+  frames = []; extT = 0; $("chips").hidden = true; $("tag").hidden = true; $("ana").hidden = true; viewing = false;
   count = 0; state = "wait"; ext = null; sm = null; lastRepT = -9; reps = []; lastT = -1; buf = []; downN = 0; seen = 0; hidden = 0;
   $("cnt").textContent = "0"; $("ang").textContent = "–"; $("pos").textContent = "–"; $("side").innerHTML = "&nbsp;"; showReps();
 }
@@ -227,7 +246,8 @@ let running = false;
 const seekTo = t => new Promise(res => { const done = () => { clearTimeout(to); res(); }, to = setTimeout(done, 3000); vid.addEventListener("seeked", done, { once: true }); vid.currentTime = t; });
 async function run() {
   if (!lm || running) return;
-  running = true; $("pickL").style.pointerEvents = "none";
+  running = true; $("pickL").style.pointerEvents = "none"; viewing = false; vid.pause();
+  $("ana").hidden = false; $("anaT").textContent = "분석 중이에요"; $("chips").hidden = true; $("tag").hidden = true;
   let t = lastT < 0 ? 0 : lastT + 1 / FPS;
   if (t >= vid.duration) { reset(); t = 0; }
   if (t === 0) { // 처음부터: 앞 분석의 추적 기억을 지우려고 모델을 새로 시작해요
@@ -236,16 +256,19 @@ async function run() {
   }
   while (running && t < vid.duration) {
     await seekTo(t); step();
-    $("play").textContent = "❚❚ 멈춤 · " + Math.min(100, Math.round(t / vid.duration * 100)) + "%";
+    const pct = Math.min(100, Math.round(t / vid.duration * 100));
+    $("play").textContent = "❚❚ 멈춤 · " + pct + "%"; $("anaBar").style.width = pct + "%"; $("anaS").textContent = "몸 33개 점을 따라가는 중… " + pct + "%";
     t += 1 / FPS;
     if (lm && Math.round(t * FPS) % 15 === 0) await new Promise(r => setTimeout(r, 0)); // 화면이 멈추지 않게
   }
   const end = running; running = false; $("pickL").style.pointerEvents = "";
-  if (end) finished(); else $("play").textContent = "▶ 이어서 분석";
+  if (end) finished(); else { $("play").textContent = "▶ 이어서 분석"; $("anaT").textContent = "분석을 멈췄어요"; }
 }
 $("play").onclick = () => { if (running) running = false; else run(); };
 function finished() {
   $("play").textContent = "▶ 다시 분석";
+  $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 아래 영상을 눌러 다시 볼 수 있어요";
+  showChips(); vid.currentTime = 0; viewing = true;
   const hid = seen ? hidden / seen : 0;
   const E = EX[EXK], J = JOINT[E.j];
   $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
@@ -269,15 +292,16 @@ function step() {
     const r = lm.detectForVideo(vid, lastTs), p = r.landmarks && r.landmarks[0];
     lastT = vid.currentTime;
     seen++;
-    if (!p) { hidden++; draw(null); $("ang").textContent = "–"; $("msg").textContent = "사람이 보이지 않아요. 몸 전체가 나오는 영상인지 확인해 주세요."; return; }
+    if (!p) { hidden++; draw(null); frames.push({ t: lastT }); $("ang").textContent = "–"; $("msg").textContent = "사람이 보이지 않아요. 몸 전체가 나오는 영상인지 확인해 주세요."; return; }
     const J = JOINT[EX[EXK].j], L = J.L.map(i => p[i]), R = J.R.map(i => p[i]);
     const vl = Math.min(...L.map(vis)), vr = Math.min(...R.map(vis)), use = vl >= vr ? L : R;
     const sideTxt = (vl >= vr ? "왼쪽 " : "오른쪽 ") + J.part;
-    draw(p, use);
-    if (Math.max(vl, vr) < MINVIS) { hidden++; $("ang").textContent = "–"; $("side").textContent = J.part + "가 잘 안 보여요"; $("msg").textContent = J.part + "가 잘 안 보이는 순간은 세지 않아요."; return; }
+    const fr = { t: lastT, p: p.map(q => ({ x: q.x, y: q.y, visibility: vis(q) })), side: vl >= vr ? 0 : 1 }; frames.push(fr);
+    if (Math.max(vl, vr) < MINVIS) { draw(p, use); hidden++; $("ang").textContent = "–"; $("side").textContent = J.part + "가 잘 안 보여요"; $("msg").textContent = J.part + "가 잘 안 보이는 순간은 세지 않아요."; return; }
     const a = angle(...use); if (a == null) return;
     buf.push(a); if (buf.length > 5) buf.shift();
     sm = [...buf].sort((x, y) => x - y)[buf.length >> 1]; // 최근 5개 중간값: 한 프레임만 튀는 값은 무시해요
+    fr.a = sm; draw(p, use, sm);
     $("ang").textContent = Math.round(sm) + "°"; $("side").textContent = sideTxt;
     count1(sm);
     $("msg").textContent = "";
@@ -291,10 +315,10 @@ function count1(a) {
   const t = vid.currentTime, E = EX[EXK], hiStart = E.start === "hi";
   const inStart = hiStart ? a >= TH.hi : a <= TH.lo, inTurn = hiStart ? a <= TH.lo : a >= TH.hi;
   if (state === "wait") { if (inStart) state = "start"; }
-  else if (state === "start") { if (inTurn) { if (++downN >= 2) { state = "turn"; ext = a; } } else downN = 0; }
+  else if (state === "start") { if (inTurn) { if (++downN >= 2) { state = "turn"; ext = a; extT = t; } } else downN = 0; }
   else if (state === "turn") {
-    ext = hiStart ? Math.min(ext, a) : Math.max(ext, a);
-    if (inStart && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(ext), t }); state = "start"; downN = 0; ext = null; $("cnt").textContent = count; showReps(); }
+    if (hiStart ? a < ext : a > ext) { ext = a; extT = t; }
+    if (inStart && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(ext), t, at: extT }); state = "start"; downN = 0; ext = null; $("cnt").textContent = count; showReps(); }
   }
   $("pos").textContent = state === "wait" ? "준비" : state === "turn" ? (hiStart ? E.loN : E.hiN) : (a >= TH.hi ? E.hiN : a <= TH.lo ? E.loN : "움직이는 중");
 }
@@ -332,19 +356,50 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-d]")
 $("thReset").onclick = () => { const E = EX[EXK]; applyTh(E.hi, E.lo); };
 setEx(EX[store.get("trio-pose-ex")] ? store.get("trio-pose-ex") : "squat", true);
 
+function frameAt(t) { if (!frames.length) return null; let lo = 0, hi = frames.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m].t <= t + 1e-3) lo = m; else hi = m - 1; } return frames[lo]; }
+function drawAt(t) {
+  const fr = frameAt(t); if (!fr || !fr.p) { draw(null); return; }
+  const J = JOINT[EX[EXK].j], ids = fr.side ? J.R : J.L;
+  draw(fr.p, ids.map(i => fr.p[i]), fr.a);
+}
+function showChips() {
+  const el = $("chips");
+  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${r.n}회 · ${r.a}°</button>`).join("");
+  el.hidden = !reps.length;
+}
+$("chips").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rep]"); if (!b || running) return;
+  const rp = reps[+b.dataset.rep]; vid.pause();
+  document.querySelectorAll("[data-rep]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  await seekTo(rp.at); drawAt(rp.at);
+  $("tag").hidden = false; $("tag").textContent = rp.n + "회 · 가장 " + (EX[EXK].start === "hi" ? "많이 굽힌" : "많이 편") + " 순간 " + rp.a + "°";
+});
+const replay = () => { if (!viewing || vid.paused) return; drawAt(vid.currentTime); vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(replay) : requestAnimationFrame(replay); };
+vid.addEventListener("play", () => { $("tag").hidden = true; replay(); });
+vid.addEventListener("seeked", () => { if (viewing && !running) drawAt(vid.currentTime); });
+$("wrap").addEventListener("click", () => { if (!viewing || running) return; if (vid.paused) { if (vid.ended || vid.currentTime >= vid.duration - 0.05) vid.currentTime = 0; vid.play().catch(() => {}); } else vid.pause(); });
 const CONN = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[15,17],[15,19],[15,21],[17,19],[16,18],[16,20],[16,22],[18,20],[9,10],[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8]];
-function draw(p, use) {
+const LIME = "#c8f03c";
+function draw(p, use, a) {
   const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if (!p) return;
-  const s = Math.max(2, W / 320), X = q => q.x * W, Y = q => q.y * H;
-  ctx.lineCap = "round"; ctx.lineWidth = s * 1.6; ctx.strokeStyle = "rgba(255,255,255,.85)";
-  for (const [i, j] of CONN) { const a = p[i], b = p[j]; if (vis(a) < 0.3 || vis(b) < 0.3) continue; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.stroke(); }
-  ctx.fillStyle = "#fff"; for (const q of p) { if (vis(q) < 0.3) continue; ctx.beginPath(); ctx.arc(X(q), Y(q), s * 1.6, 0, 7); ctx.fill(); }
+  const s = Math.max(2, W / 320), X = q => q.x * W, Y = q => q.y * H, al = q => vis(q) >= 0.5 ? 1 : vis(q) >= 0.2 ? 0.55 : 0.3;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [i, j] of CONN) { const A = p[i], B = p[j]; if (i < 11 && j < 11) continue; ctx.globalAlpha = Math.min(al(A), al(B)); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = s * 1.4; ctx.beginPath(); ctx.moveTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B)); ctx.stroke(); }
+  for (let i = 0; i < p.length; i++) { if (i > 0 && i < 11) continue; const q = p[i]; ctx.globalAlpha = al(q); ctx.fillStyle = LIME; ctx.beginPath(); ctx.arc(X(q), Y(q), s * 2, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
   if (use) {
-    ctx.strokeStyle = "#ff6a1a"; ctx.lineWidth = s * 3; ctx.beginPath(); ctx.moveTo(X(use[0]), Y(use[0])); ctx.lineTo(X(use[1]), Y(use[1])); ctx.lineTo(X(use[2]), Y(use[2])); ctx.stroke();
-    ctx.fillStyle = "#ff6a1a"; ctx.beginPath(); ctx.arc(X(use[1]), Y(use[1]), s * 4, 0, 7); ctx.fill();
-    if (sm != null) { const f = Math.round(s * 11); ctx.font = `900 ${f}px "Noto Sans KR",sans-serif`; const tx = Math.round(sm) + "°", x = X(use[1]) + s * 7, y = Y(use[1]) + f * .35; ctx.lineWidth = s * 3; ctx.strokeStyle = "#000"; ctx.strokeText(tx, x, y); ctx.fillStyle = "#fff"; ctx.fillText(tx, x, y); }
+    ctx.strokeStyle = LIME; ctx.lineWidth = s * 3; ctx.beginPath(); ctx.moveTo(X(use[0]), Y(use[0])); ctx.lineTo(X(use[1]), Y(use[1])); ctx.lineTo(X(use[2]), Y(use[2])); ctx.stroke();
+    ctx.fillStyle = "#fff"; for (const q of use) { ctx.beginPath(); ctx.arc(X(q), Y(q), s * 3, 0, 7); ctx.fill(); }
+    ctx.fillStyle = LIME; ctx.beginPath(); ctx.arc(X(use[1]), Y(use[1]), s * 4.5, 0, 7); ctx.fill();
+    if (a != null) {
+      const f = Math.round(s * 10), tx = Math.round(a) + "°"; ctx.font = `900 ${f}px "Noto Sans KR",sans-serif`;
+      const w = ctx.measureText(tx).width + f * .8, x = Math.min(W - w - 4, X(use[1]) + s * 8), y = Y(use[1]) - f * .7;
+      ctx.fillStyle = "rgba(20,22,28,.85)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, f * 1.4, f * .4) : ctx.rect(x, y, w, f * 1.4); ctx.fill();
+      ctx.fillStyle = LIME; ctx.fillText(tx, x + f * .4, y + f * 1.05);
+    }
   }
 }
+
 load();
 }
 </script>
