@@ -50,6 +50,34 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}
 .chips button{flex:none;min-height:48px;padding:8px 16px;font-size:16px;border-radius:24px}
 .chips button[aria-pressed=true]{background:var(--or);color:#fff}
+.plan{border:2px solid var(--or);border-radius:18px;padding:14px;display:grid;gap:12px}
+.phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.phead h2{margin:0}
+.week{font-weight:900;color:var(--orD)}
+.wdots{display:flex;gap:6px}.wdots i{flex:1;height:10px;border-radius:6px;background:var(--line)}.wdots i.on{background:var(--or)}
+.freq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.num{display:inline-grid;grid-template-columns:48px 64px 48px;gap:6px;align-items:center}
+.num button{min-height:48px;padding:0;font-size:24px}
+.num input{min-height:48px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-family:inherit;font-weight:900;font-size:22px;text-align:center}
+.row{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.row.done{background:var(--soft);border-color:var(--or)}
+.rtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.rtop select{min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;padding:0 10px}
+.rtop button{min-height:48px;font-size:15px;padding:0 12px;border-color:var(--line);color:var(--sub)}
+.rnums{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;align-items:center}
+.rnums label{display:flex;align-items:center;gap:6px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.sets label{display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 10px;line-height:1.2;border:2px solid var(--line);border-radius:14px;font-weight:700;cursor:pointer}
+.sets input{width:24px;height:24px;accent-color:var(--or)}
+.sets label:has(input:checked){border-color:var(--or);background:var(--or);color:#fff}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbtns button{min-height:52px;font-size:16px}
+.hint{margin:0;color:var(--sub);font-size:15px}
+.pbtns button.main{background:var(--or);color:#fff}
+.sets small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.hist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.hist li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:15px}
+.hist b{color:var(--orD)}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .exs button[aria-pressed=true]{background:var(--or);color:#fff}
 .th{background:var(--soft);border-radius:16px;padding:14px}
@@ -115,6 +143,17 @@ ul{margin:6px 0 0;padding-left:20px}
     <div class="tile"><span id="angName">지금 무릎 각도</span><b id="ang">–</b><span id="side">&nbsp;</span></div>
     <div class="tile"><span>지금 자세</span><b id="pos" style="font-size:clamp(24px,7vw,36px)">–</b><span>&nbsp;</span></div>
   </div>
+
+  <section class="plan" aria-labelledby="planT">
+    <div class="phead"><h2 id="planT">오늘 운동 계획 <small id="today" style="font-size:15px;color:var(--sub)"></small></h2><span id="week" class="week"></span></div>
+    <p class="hint" style="margin-top:-6px">세트를 하나라도 체크한 날을 운동한 날로 세요. 한 주는 월요일에 시작해요.</p>
+    <div id="wdots" class="wdots" aria-hidden="true"></div>
+    <label class="freq">주 <span class="num"><button type="button" id="fMinus" aria-label="주 횟수 줄이기">−</button><input id="freq" type="number" inputmode="numeric" min="1" max="7" aria-label="주 몇 회"><button type="button" id="fPlus" aria-label="주 횟수 늘리기">+</button></span> 회 운동</label>
+    <div id="rows"></div>
+    <div class="pbtns"><button type="button" id="addRow">+ 종목 추가</button><button type="button" id="saveSets" class="main">체크한 세트를 기록에 저장</button></div>
+    <p class="hint" id="planMsg" aria-live="polite"></p>
+    <details id="histBox"><summary>저장한 기록</summary><ul id="hist" class="hist"></ul><button type="button" id="clearDay" style="margin-top:8px;min-height:48px;font-size:15px">오늘 체크 지우기</button></details>
+  </section>
 
   <section class="th">
     <h2>기준 각도</h2>
@@ -276,6 +315,7 @@ async function run() {
 function stopRun() { running = false; $("pickL").style.pointerEvents = ""; }
 $("play").onclick = () => { if (running) stopRun(); else run(); };
 function finished() {
+  setTimeout(() => planAfter(EXK, count), 0);
   $("play").textContent = "▶ 다시 분석";
   $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 아래 영상을 눌러 다시 볼 수 있어요";
   showChips(); vid.currentTime = 0; viewing = true;
@@ -421,6 +461,78 @@ function draw(p, use, a, side) {
   }
 }
 
+// ---------- 오늘 운동 계획: 주 횟수 · 종목 · 세트 · 목표 횟수 · 세트 체크 (이 휴대폰에만 저장)
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const uid = () => Math.random().toString(36).slice(2, 9);
+let PLAN = store.get("trio-plan");
+if (!PLAN || !Array.isArray(PLAN.rows)) PLAN = { freq: 3, rows: [{ id: uid(), ex: "squat", sets: 3, reps: 10 }] };
+let LOG = store.get("trio-plan-log") || {}; // { "2026-12-17": { "행id-세트번호": true } }
+let HIST = store.get("trio-plan-hist") || []; // 저장한 세트 [{ d, id, set, ex, reps }]
+const clampN = (v, lo, hi, d) => { v = Math.round(+v); return v >= lo && v <= hi ? v : d; };
+const saveP = () => { store.set("trio-plan", PLAN); store.set("trio-plan-log", LOG); store.set("trio-plan-hist", HIST); };
+const saved = (d, id, i) => HIST.some(h => h.d === d && h.id === id && h.set === i);
+const anyChecked = d => Object.entries(LOG[d] || {}).some(([k, v]) => v && k[0] !== "_");
+const today = () => ymd(new Date());
+const dayDone = d => { const L = LOG[d] || {}; return PLAN.rows.length > 0 && PLAN.rows.every(r => Array.from({ length: r.sets }, (_, i) => L[r.id + "-" + i]).every(Boolean)); };
+function weekDays() { const n = new Date(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i))); }
+function renderPlan() {
+  const L = LOG[today()] || {}, done = weekDays().filter(d => d <= today() && (anyChecked(d) || HIST.some(h => h.d === d))).length;
+  $("today").textContent = today();
+  $("freq").value = PLAN.freq;
+  $("week").textContent = "이번 주 " + done + " / " + PLAN.freq + "회";
+  $("wdots").innerHTML = Array.from({ length: PLAN.freq }, (_, i) => '<i class="' + (i < done ? "on" : "") + '"></i>').join("");
+  $("rows").innerHTML = PLAN.rows.map(r => {
+    const n = Array.from({ length: r.sets }, (_, i) => !!L[r.id + "-" + i]), all = n.every(Boolean);
+    return `<div class="row${all ? " done" : ""}" data-row="${r.id}">
+      <div class="rtop"><select data-k="ex" aria-label="종목">${Object.entries(EX).map(([k, e]) => `<option value="${k}" ${k === r.ex ? "selected" : ""}>${e.n}</option>`).join("")}</select>
+        <button type="button" data-del aria-label="이 종목 빼기">빼기</button></div>
+      <div class="rnums">
+        <label>세트 <span class="num"><button type="button" data-k="sets" data-v="-1" aria-label="세트 줄이기">−</button><input data-k="sets" type="number" inputmode="numeric" min="1" max="10" value="${r.sets}" aria-label="세트 수"><button type="button" data-k="sets" data-v="1" aria-label="세트 늘리기">+</button></span></label>
+        <label>목표 <span class="num"><button type="button" data-k="reps" data-v="-1" aria-label="목표 횟수 줄이기">−</button><input data-k="reps" type="number" inputmode="numeric" min="1" max="100" value="${r.reps}" aria-label="세트마다 목표 횟수"><button type="button" data-k="reps" data-v="1" aria-label="목표 횟수 늘리기">+</button></span> 회</label>
+      </div>
+      <div class="sets">${n.map((c, i) => `<label><input type="checkbox" data-set="${i}" ${c ? "checked" : ""} aria-label="${i + 1}세트 ${r.reps}회 끝냄"><span>${i + 1}세트<small>${r.reps}회${saved(today(), r.id, i) ? " · 저장됨" : ""}</small></span></label>`).join("")}</div>
+    </div>`;
+  }).join("") || '<p class="hint">종목이 없어요. 「+ 종목 추가」를 눌러 주세요.</p>';
+  const byDay = {}; HIST.forEach(h => { const k = h.d + "|" + h.ex + "|" + h.reps; (byDay[k] = byDay[k] || []).push(h.set + 1); });
+  $("hist").innerHTML = Object.entries(byDay).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 30).map(([k, v]) => { const [d, ex, reps] = k.split("|"); return "<li><span>" + d.slice(5).replace("-", "/") + "</span><span><b>" + (EX[ex] ? EX[ex].n : ex) + "</b> " + v.sort((a, b) => a - b).join("·") + "세트 · 세트마다 " + reps + "회</span></li>"; }).join("") || "<li style=\"display:block\">아직 저장한 기록이 없어요.</li>";
+  saveP();
+}
+const rowOf = el => PLAN.rows.find(r => r.id === el.closest("[data-row]")?.dataset.row);
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const r = rowOf(b); if (!r) return;
+  if (b.hasAttribute("data-del")) { PLAN.rows = PLAN.rows.filter(x => x !== r); $("planMsg").textContent = EX[r.ex].n + "을(를) 계획에서 뺐어요."; }
+  else if (b.dataset.k === "sets") r.sets = clampN(r.sets + +b.dataset.v, 1, 10, r.sets);
+  else if (b.dataset.k === "reps") r.reps = clampN(r.reps + +b.dataset.v, 1, 100, r.reps);
+  renderPlan();
+});
+$("rows").addEventListener("change", e => {
+  const t = e.target, r = rowOf(t); if (!r) return;
+  if (t.dataset.set != null) { const d = today(); LOG[d] = LOG[d] || {}; LOG[d][r.id + "-" + t.dataset.set] = t.checked; $("planMsg").textContent = ""; }
+  else if (t.dataset.k === "ex") r.ex = t.value;
+  else if (t.dataset.k === "sets") r.sets = clampN(t.value, 1, 10, r.sets);
+  else if (t.dataset.k === "reps") r.reps = clampN(t.value, 1, 100, r.reps);
+  renderPlan();
+});
+$("addRow").onclick = () => { PLAN.rows.push({ id: uid(), ex: EXK, sets: 3, reps: 10 }); $("planMsg").textContent = EX[EXK].n + " 3세트 × 10회를 넣었어요. 바꿀 수 있어요."; renderPlan(); };
+$("clearDay").onclick = () => { delete LOG[today()]; $("planMsg").textContent = "오늘 체크를 지웠어요. 저장한 기록은 그대로예요."; renderPlan(); };
+$("saveSets").onclick = () => {
+  const d = today(), L = LOG[d] || {}, add = [];
+  PLAN.rows.forEach(r => { for (let i = 0; i < r.sets; i++) if (L[r.id + "-" + i] && !saved(d, r.id, i)) { const h = { d, id: r.id, set: i, ex: r.ex, reps: r.reps }; HIST.push(h); add.push(h); } });
+  $("planMsg").textContent = add.length ? "저장했어요: " + add.map(h => EX[h.ex].n + " " + (h.set + 1) + "세트 " + h.reps + "회").join(", ") + ". 이미 저장한 세트는 다시 저장하지 않아요."
+    : anyChecked(d) ? "체크한 세트는 이미 다 저장했어요." : "체크한 세트가 없어요. 끝낸 세트에 먼저 체크해 주세요.";
+  renderPlan();
+};
+$("freq").onchange = () => { PLAN.freq = clampN($("freq").value, 1, 7, PLAN.freq); renderPlan(); };
+$("fMinus").onclick = () => { PLAN.freq = Math.max(1, PLAN.freq - 1); renderPlan(); };
+$("fPlus").onclick = () => { PLAN.freq = Math.min(7, PLAN.freq + 1); renderPlan(); };
+// 영상 분석이 끝나면: 그 종목의 다음 빈 세트를 알려 줘요 (체크는 회원이 직접 해요)
+function planAfter(ex, n) {
+  const r = PLAN.rows.find(x => x.ex === ex), L = LOG[today()] || {};
+  if (!r) { $("planMsg").textContent = "영상에서 " + EX[ex].n + " " + n + "회를 셌어요. 계획에 없는 종목이에요."; return; }
+  const i = Array.from({ length: r.sets }, (_, k) => k).find(k => !L[r.id + "-" + k]);
+  $("planMsg").textContent = "영상에서 " + EX[ex].n + " " + n + "회를 셌어요 (목표 " + r.reps + "회" + (n >= r.reps ? ", 달성!" : ", " + (r.reps - n) + "회 남음") + ")." + (i != null ? " 다 했으면 " + (i + 1) + "세트를 체크해 주세요." : " 오늘 세트는 다 체크했어요.");
+}
+renderPlan();
 load();
 }
 </script>
