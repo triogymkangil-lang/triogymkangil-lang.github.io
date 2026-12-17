@@ -46,7 +46,23 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .abar{height:8px;border-radius:5px;background:#2c3038;overflow:hidden}
 .abar i{display:block;height:100%;width:0;background:#c8f03c;border-radius:5px;transition:width .2s}
 #ana:not([hidden]) + #stage{border-radius:0 0 18px 18px}
+#verr{background:var(--bg);border:3px solid var(--bad);border-radius:16px;padding:16px;display:grid;gap:8px}
+#verr > b{font-size:20px;color:var(--bad)}#verr p{margin:0}.vfmt{font-size:15px;color:var(--sub)}
+#repick{min-height:56px;font-size:18px;background:var(--or);color:#fff;border-color:var(--or)}
+.dbg{border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.dbg summary{font-weight:900;font-size:17px;min-height:40px;display:flex;align-items:center;cursor:pointer}
+.dbg h3{margin:14px 0 6px;font-size:16px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg3 button{min-height:52px;font-size:17px}.seg3 button[aria-pressed=true]{background:var(--or);color:#fff;border-color:var(--or)}
+.dnow{font-weight:700;margin:8px 0}
+.jvis{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.jvis li{padding:6px 10px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}
+.jvis li.lo{opacity:.55;text-decoration:underline dotted}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.steps li{padding:6px 10px;border-radius:10px;color:var(--sub)}
+.steps li.on{background:var(--or);color:#fff;font-weight:900}
 #tag{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:10px;background:rgba(20,22,28,.78);color:#fff;font-size:14px;font-weight:700;line-height:1.3}
+[hidden]{display:none!important}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}
 .chips button{flex:none;min-height:48px;padding:8px 16px;font-size:16px;border-radius:24px}
 .chips button[aria-pressed=true]{background:var(--or);color:#fff}
@@ -143,6 +159,7 @@ ul{margin:6px 0 0;padding-left:20px}
   </div>
   <div id="stage">
     <div id="empty"><span id="emptyT" style="display:inline;font-size:inherit;opacity:1;margin:0">운동 종목을 고르고 영상을 골라 주세요</span><span id="emptyS">머리부터 발끝까지 다 보이게 찍으면 정확해요</span></div>
+    <div id="verr" hidden role="alert"><b>영상을 열 수 없어요</b><p id="verrWhy"></p><p class="vfmt">쓸 수 있는 영상: <b>MP4</b>, <b>MOV</b>(아이폰 카메라), <b>WebM</b> · 휴대폰 카메라로 찍은 영상이면 대부분 돼요 · 3분 이하로 잘라서 올리면 빨라요</p><button type="button" id="repick">다른 영상 고르기</button></div>
     <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas><div id="tag" hidden></div></div>
   </div>
   <div id="chips" class="chips" hidden aria-label="회차로 가기"></div>
@@ -166,8 +183,23 @@ ul{margin:6px 0 0;padding-left:20px}
   <div id="board">
     <div class="tile big"><span id="exName">스쿼트</span><b id="cnt">0</b><span id="goodN">회</span></div>
     <div class="tile"><span id="angName">지금 무릎 각도</span><b id="ang">–</b><span id="side">&nbsp;</span></div>
-    <div class="tile"><span>지금 자세</span><b id="pos" style="font-size:clamp(24px,7vw,36px)">–</b><span>&nbsp;</span></div>
+    <div class="tile"><span>지금 자세</span><b id="pos" style="font-size:clamp(24px,7vw,36px)">–</b><span id="dir">&nbsp;</span></div>
   </div>
+
+  <details class="dbg" id="dbgBox">
+    <summary>숫자가 이상할 때 확인하기</summary>
+    <h3>재는 몸 쪽</h3>
+    <p class="hint">카메라에 더 잘 보이는 쪽을 자동으로 골라요. 각도가 이상하면 카메라 쪽 다리·팔로 직접 정해 보세요.</p>
+    <div class="seg3" id="sideSel"><button type="button" data-sd="auto">자동</button><button type="button" data-sd="L">왼쪽</button><button type="button" data-sd="R">오른쪽</button></div>
+    <p id="sideNow" class="dnow">지금 재는 쪽: –</p>
+    <h3>관절 점이 잘 보이는지</h3>
+    <ul id="jvis" class="jvis"><li>영상을 분석하면 여기에 나와요.</li></ul>
+    <p class="hint">%가 낮은(회색) 점은 가려졌거나 흐릿해서 각도가 틀릴 수 있어요. 70% 이상이면 잘 보이는 거예요.</p>
+    <h3>반복을 세는 기준</h3>
+    <p id="cntRule" class="dnow"></p>
+    <ol id="cntSteps" class="steps"><li data-st="wait"></li><li data-st="start"></li><li data-st="turn"></li></ol>
+    <p class="hint">덜 세면: 반대 자세 숫자를 시작 자세 쪽으로 조금 옮기세요(덜 움직여도 세요). 더 세면: 반대로 옮기세요. 아래 「기준 각도」에서 바꿔요.</p>
+  </details>
 
   <section class="plan" aria-labelledby="planT">
     <div class="phead"><h2 id="planT">오늘 운동 계획 <small id="today" style="font-size:15px;color:var(--sub)"></small></h2><span id="week" class="week"></span></div>
@@ -298,6 +330,9 @@ const GOALD = {
 let GOAL = { a: 50, b: 100, pain: false };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
+let SIDE = store.get("trio-pose-side") || "auto", lastDir = "", smHist = [];
+const DIRN = { squat: ["내려가는 중 ↓", "올라오는 중 ↑"], pullup: ["당겨 올라가는 중 ↑", "내려오는 중 ↓"], dead: ["내려가는 중 ↓", "올라오는 중 ↑"], bench: ["내리는 중 ↓", "밀어 올리는 중 ↑"] };
+const PTN = { 11: "어깨", 12: "어깨", 13: "팔꿈치", 14: "팔꿈치", 15: "손목", 16: "손목", 23: "고관절", 24: "고관절", 25: "무릎", 26: "무릎", 27: "발목", 28: "발목", 31: "발끝", 32: "발끝" };
 let lm = null, mode = "", busy = false, lastTs = 0, lastT = -1, url = "";
 let frames = [], extT = 0, viewing = false;
 let count = 0, state = "wait", ext = null, sm = null, lastRepT = -9, reps = [], buf = [], downN = 0, seen = 0, hidden = 0;
@@ -336,23 +371,58 @@ const pickModel = m => { if (m === MODEL && lm) return; if (running) stopRun(); 
 $("mLite").onclick = () => pickModel("lite"); $("mHeavy").onclick = () => pickModel("heavy");
 const sync = () => { const has = !!vid.src && !!lm; $("play").disabled = !has; $("again").disabled = !has; };
 
-$("file").onchange = e => {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  if (url) URL.revokeObjectURL(url);
-  url = URL.createObjectURL(f); vid.src = url; $("wrap").hidden = false; $("empty").hidden = true;
-  stopRun(); reset(); lastT = -1; $("play").textContent = "▶ 분석 시작";
-  vid.preload = "auto"; vid.load();
-  vid.play().then(() => { if (!running) { vid.pause(); vid.currentTime = 0; } }).catch(() => {}); // 아이폰은 한 번 재생해야 화면이 나와요 $("msg").textContent = "영상을 불러왔어요. 「분석 시작」을 눌러 주세요.";
-  $("pickL").firstChild.textContent = "다른 영상 고르기";
+const VIDEXT = /\.(mp4|m4v|mov|webm|3gp|qt)$/i;
+let openTimer = 0;
+function vidFail(why) {
+  clearTimeout(openTimer); stopRun(); reset(); lastT = -1;
+  if (url) { URL.revokeObjectURL(url); url = ""; }
+  try { vid.removeAttribute("src"); vid.load(); } catch (e) {}
+  $("wrap").hidden = true; $("empty").hidden = true; $("verr").hidden = false; $("verrWhy").textContent = why;
+  $("play").textContent = "▶ 분석 시작"; $("msg").textContent = ""; $("file").value = ""; $("pickL").firstChild.textContent = "영상 고르기";
   sync();
+}
+$("repick").onclick = () => $("file").click();
+$("file").onchange = e => {
+  try {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const mb = f.size / 1048576, ty = f.type || "알 수 없음";
+    if (!f.size) return vidFail("파일이 비어 있어요(0바이트). 영상을 다시 저장하거나 다른 영상을 골라 주세요.");
+    if (!/^video\//.test(f.type) && !VIDEXT.test(f.name)) return vidFail("고른 파일은 영상이 아니에요 (" + f.name + " · 종류: " + ty + "). 사진이나 문서가 아닌 동영상을 골라 주세요.");
+    if (mb > 1024) return vidFail("영상이 너무 커요 (" + Math.round(mb) + "MB). 휴대폰 사진 앱에서 운동하는 부분만 잘라서 1GB 이하로 만든 뒤 골라 주세요.");
+    $("verr").hidden = true;
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(f); vid.src = url; $("wrap").hidden = false; $("empty").hidden = true;
+    stopRun(); reset(); lastT = -1; $("play").textContent = "▶ 분석 시작";
+    vid.preload = "auto"; vid.load();
+    vid.play().then(() => { if (!running) { vid.pause(); vid.currentTime = 0; } }).catch(() => {}); // 아이폰은 한 번 재생해야 화면이 나와요
+    $("msg").textContent = "영상을 불러오는 중이에요…";
+    $("pickL").firstChild.textContent = "다른 영상 고르기";
+    clearTimeout(openTimer);
+    openTimer = setTimeout(() => { if (url && vid.readyState < 1) vidFail("영상을 20초 동안 열지 못했어요. 아이클라우드·구글 포토에만 있는 영상이면 휴대폰에 먼저 내려받은 뒤 골라 주세요."); }, 20000);
+    sync();
+  } catch (err) { vidFail("파일을 여는 중 문제가 생겼어요 (" + (err.message || err) + "). 다른 영상을 골라 주세요."); }
 };
-vid.onloadedmetadata = () => { cv.width = vid.videoWidth; cv.height = vid.videoHeight; draw(null); };
-vid.onerror = () => { $("msg").textContent = "이 영상은 열 수 없어요. 휴대폰으로 찍은 mp4 영상을 골라 주세요."; };
+vid.onloadedmetadata = () => {
+  clearTimeout(openTimer);
+  if (!vid.videoWidth || !vid.videoHeight) return vidFail("소리만 있고 화면이 없는 파일이에요. 카메라로 찍은 영상을 골라 주세요.");
+  if (!(vid.duration > 0.3)) return vidFail("영상 길이를 읽을 수 없어요. 너무 짧거나 저장이 덜 된 파일일 수 있어요.");
+  cv.width = vid.videoWidth; cv.height = vid.videoHeight; draw(null);
+  $("msg").textContent = "영상을 불러왔어요 (" + Math.round(vid.duration) + "초). 「분석 시작」을 눌러 주세요.";
+};
+vid.onerror = () => {
+  if (!url) return; // 지운 영상의 오류는 무시
+  const c = vid.error && vid.error.code;
+  vidFail(c === 4 ? "이 휴대폰 브라우저가 지원하지 않는 영상 형식이에요 (AVI·MKV·WMV나 일부 고화질(HEVC) 영상). 휴대폰 기본 카메라로 찍은 MP4·MOV 영상을 골라 주세요. 아이폰은 설정 → 카메라 → 포맷 → 「높은 호환성」으로 찍으면 확실해요."
+    : c === 3 ? "영상 파일이 깨졌거나 이 브라우저가 풀 수 없는 방식으로 저장됐어요. 다른 영상을 골라 주세요."
+    : c === 2 ? "영상을 읽다가 끊겼어요. 클라우드에만 있는 영상이면 휴대폰에 먼저 내려받은 뒤 골라 주세요."
+    : "영상을 불러오다 멈췄어요. 다시 골라 주세요.");
+};
+window.addEventListener("unhandledrejection", e => { $("msg").textContent = "문제가 생겼지만 앱은 계속 쓸 수 있어요: " + ((e.reason && e.reason.message) || e.reason); });
 
 function reset() {
   frames = []; extT = 0; $("chips").hidden = true; $("tag").hidden = true; $("ana").hidden = true; viewing = false;
   count = 0; state = "wait"; ext = null; sm = null; lastRepT = -9; reps = []; lastT = -1; buf = []; downN = 0; seen = 0; hidden = 0;
-  $("cnt").textContent = "0"; $("ang").textContent = "–"; $("pos").textContent = "–"; $("side").innerHTML = "&nbsp;"; showReps();
+  $("cnt").textContent = "0"; $("ang").textContent = "–"; $("pos").textContent = "–"; $("dir").textContent = " "; smHist = []; lastDir = ""; $("jvis").innerHTML = "<li>영상을 분석하면 여기에 나와요.</li>"; for (const x of $("cntSteps").children) x.classList.remove("on"); $("side").innerHTML = "&nbsp;"; showReps();
 }
 // 영상을 1초에 12장씩 차례로 넘기며 분석해요. 재생하면서 분석하는 것보다 정확하고, 몇 번을 돌려도 같은 결과가 나와요
 const FPS = 12;
@@ -414,28 +484,60 @@ function step(ft) {
     seen++;
     if (!p) { hidden++; draw(null); frames.push({ t: lastT }); $("ang").textContent = "–"; $("msg").textContent = "사람이 보이지 않아요. 몸 전체가 나오는 영상인지 확인해 주세요."; return; }
     const J = JOINT[EX[EXK].j], L = J.L.map(i => p[i]), R = J.R.map(i => p[i]);
-    const vl = Math.min(...L.map(vis)), vr = Math.min(...R.map(vis)), use = vl >= vr ? L : R;
-    const sideTxt = (vl >= vr ? "왼쪽 " : "오른쪽 ") + J.part;
-    const fr = { t: lastT, p: p.map(q => ({ x: q.x, y: q.y, visibility: vis(q) })), side: vl >= vr ? 0 : 1 }; frames.push(fr);
-    if (Math.max(vl, vr) < MINVIS) { draw(p, use, null, fr.side); hidden++; $("ang").textContent = "–"; $("side").textContent = J.part + "가 잘 안 보여요"; $("msg").textContent = J.part + "가 잘 안 보이는 순간은 세지 않아요."; return; }
+    const vl = Math.min(...L.map(vis)), vr = Math.min(...R.map(vis)), sd = SIDE === "L" ? 0 : SIDE === "R" ? 1 : vl >= vr ? 0 : 1, use = sd ? R : L;
+    const sideTxt = (sd ? "오른쪽 " : "왼쪽 ") + J.part + (SIDE === "auto" ? " (자동)" : "");
+    const fr = { t: lastT, p: p.map(q => ({ x: q.x, y: q.y, visibility: vis(q) })), side: sd }; frames.push(fr);
+    if ((sd ? vr : vl) < MINVIS) { fr.st = state; showDbg(fr); draw(p, use, null, fr.side); hidden++; $("ang").textContent = "–"; $("side").textContent = J.part + "가 잘 안 보여요"; $("msg").textContent = J.part + "가 잘 안 보이는 순간은 세지 않아요."; return; }
     const a = angle(...use); if (a == null) return;
     buf.push(a); if (buf.length > 5) buf.shift();
     sm = [...buf].sort((x, y) => x - y)[buf.length >> 1]; // 최근 5개 중간값: 한 프레임만 튀는 값은 무시해요
-    fr.a = sm; draw(p, use, sm, fr.side);
+    fr.a = sm;
+    smHist.push(sm); if (smHist.length > 3) smHist.shift();
+    const dd = smHist.length === 3 ? smHist[2] - smHist[0] : 0;
+    lastDir = Math.abs(dd) < 3 ? "멈춤" : DIRN[EXK][dd < 0 ? 0 : 1]; fr.dir = lastDir;
+    draw(p, use, sm, fr.side);
     if (legEx()) { const [h, k, an] = chainAngles(p, fr.side); $("side").textContent = sideTxt + " · 고관절 " + Math.round(h) + "° · 무릎 " + Math.round(k) + "° · 발목 " + Math.round(an) + "°"; }
     $("ang").textContent = Math.round(sm) + "°"; if (!legEx()) $("side").textContent = sideTxt;
-    count1(sm);
+    count1(sm); fr.st = state; fr.ext = ext; showDbg(fr);
     $("msg").textContent = "";
   } catch (e) {
     $("msg").textContent = "분석 중 오류가 났어요: " + (e.message || e);
   } finally { busy = false; }
 }
 
+// 반대 자세로 보는 각도: 기준 각도에서, 내 편한 범위가 얕으면 그 근처까지만 가도 돼요
+function turnAt() { return EX[EXK].start === "hi" ? Math.min(TH.hi - 20, Math.max(TH.lo, GOAL.b + 10)) : Math.max(TH.lo + 20, Math.min(TH.hi, GOAL.b - 10)); }
+function showRule() {
+  const E = EX[EXK], hs = E.start === "hi", s0 = hs ? TH.hi : TH.lo, tt = turnAt(), sN = hs ? E.hiN : E.loN, tN = hs ? E.loN : E.hiN, ge = hs ? "이상" : "이하", le = hs ? "이하" : "이상";
+  $("cntRule").textContent = "1회 = " + s0 + "° " + ge + "(" + sN + ") → " + tt + "° " + le + "(" + tN + ") → 다시 " + s0 + "° " + ge + "(" + sN + ")" + (tt !== (hs ? TH.lo : TH.hi) ? " · 반대 자세 숫자는 내 편한 범위에 맞춘 값이에요" : "");
+  const li = $("cntSteps").children;
+  li[0].textContent = "① 시작 자세를 기다려요 (" + s0 + "° " + ge + ")";
+  li[1].textContent = "② 시작 자세 확인 · " + tt + "° " + le + "까지 가면 다음 단계";
+  li[2].textContent = "③ " + tN + " 도달 · 다시 " + s0 + "° " + ge + (ge === "이상" ? "으로" : "로") + " 돌아오면 1회";
+}
+function showDbg(fr) {
+  if (!fr) return;
+  const st = fr.st || "wait", li = $("cntSteps").children;
+  for (const x of li) x.classList.toggle("on", x.dataset.st === st);
+  if (st === "turn" && fr.ext != null) li[2].textContent = li[2].textContent.replace(/ · 가장 .*$/, "") + " · 가장 많이 간 각도 " + Math.round(fr.ext) + "°";
+  $("dir").textContent = fr.dir || " ";
+  if (!fr.p) { $("sideNow").textContent = "지금 재는 쪽: 사람이 보이지 않아요"; return; }
+  const J = JOINT[EX[EXK].j], ids = legEx() ? (fr.side ? CHAIN.R : CHAIN.L) : (fr.side ? J.R : J.L);
+  $("sideNow").textContent = "지금 재는 쪽: " + (fr.side ? "오른쪽" : "왼쪽") + " " + J.part + (SIDE === "auto" ? " (자동으로 고름)" : " (직접 고름)");
+  $("jvis").innerHTML = ids.map(i => { const v = Math.round((fr.p[i].visibility || 0) * 100); return `<li class="${v < 70 ? "lo" : ""}">${PTN[i] || "점"} ${v}%</li>`; }).join("");
+}
+function showSide() { for (const b of $("sideSel").children) b.setAttribute("aria-pressed", b.dataset.sd === SIDE); }
+$("sideSel").onclick = e => {
+  const b = e.target.closest("[data-sd]"); if (!b) return;
+  SIDE = b.dataset.sd; store.set("trio-pose-side", SIDE); showSide();
+  if (frames.length) $("msg").textContent = "재는 쪽을 바꿨어요. 「처음부터 다시」를 눌러 다시 분석해 주세요.";
+};
+showSide();
+
 // 시작 자세 → 반대 자세(2프레임 연속) → 다시 시작 자세 = 1회. 시작 자세로 돌아오기 전엔 다시 세지 않아요
 function count1(a) {
   const t = lastT, E = EX[EXK], hiStart = E.start === "hi";
-  const tLo = Math.min(TH.hi - 20, Math.max(TH.lo, GOAL.b + 10)), tHi = Math.max(TH.lo + 20, Math.min(TH.hi, GOAL.b - 10));
-  const inStart = hiStart ? a >= TH.hi : a <= TH.lo, inTurn = hiStart ? a <= tLo : a >= tHi;
+  const inStart = hiStart ? a >= TH.hi : a <= TH.lo, inTurn = hiStart ? a <= turnAt() : a >= turnAt();
   if (state === "wait") { if (inStart) state = "start"; }
   else if (state === "start") { if (inTurn) { if (++downN >= 2) { state = "turn"; ext = a; extT = t; } } else downN = 0; }
   else if (state === "turn") {
@@ -463,7 +565,7 @@ function showGoal() {
   $("goalA").value = GOAL.a; $("goalB").value = GOAL.b; $("goalAL").textContent = gd.aL; $("goalBL").textContent = gd.bL; $("goalErr").textContent = "";
   $("goalHelp").textContent = gd.what;
   $("pain").setAttribute("aria-pressed", GOAL.pain); $("pain").textContent = GOAL.pain ? gd.part + "이(가) 불편해요 · 편한 범위로 하는 중" : "아픈 곳이 있어요 · 편한 범위로 할게요";
-  $("painNote").hidden = !GOAL.pain;
+  $("painNote").hidden = !GOAL.pain; showRule();
   if (typeof showReps === "function" && reps) { showReps(); if (!$("chips").hidden) showChips(); }
 }
 function setGoal(k, v) {
@@ -511,7 +613,7 @@ function applyTh(hi, lo) {
   hi = Math.round(+hi); lo = Math.round(+lo);
   if (!(hi >= 30 && hi <= 180 && lo >= 20 && lo <= 175)) { $("thErr").textContent = "각도는 20°~180° 사이로 적어 주세요."; return; }
   if (hi - lo < 20) { $("thErr").textContent = "큰 기준이 작은 기준보다 20° 이상 커야 같은 동작을 두 번 세지 않아요."; return; }
-  TH = { hi, lo }; $("thHi").value = hi; $("thLo").value = lo; $("thErr").textContent = "";
+  TH = { hi, lo }; $("thHi").value = hi; $("thLo").value = lo; $("thErr").textContent = ""; showRule();
   store.set("trio-pose-th-" + EXK, TH);
 }
 $("thHi").onchange = () => applyTh($("thHi").value, TH.lo);
@@ -524,7 +626,7 @@ function frameAt(t) { if (!frames.length) return null; let lo = 0, hi = frames.l
 function drawAt(t) {
   const fr = frameAt(t); if (!fr || !fr.p) { draw(null); return; }
   const J = JOINT[EX[EXK].j], ids = fr.side ? J.R : J.L;
-  draw(fr.p, ids.map(i => fr.p[i]), fr.a, fr.side);
+  draw(fr.p, ids.map(i => fr.p[i]), fr.a, fr.side); showDbg(fr);
 }
 function showChips() {
   const el = $("chips");
@@ -569,6 +671,8 @@ function draw(p, use, a, side) {
     ctx.strokeStyle = LIME; ctx.lineWidth = s * 3; ctx.beginPath(); ctx.moveTo(X(use[0]), Y(use[0])); ctx.lineTo(X(use[1]), Y(use[1])); ctx.lineTo(X(use[2]), Y(use[2])); ctx.stroke();
     ctx.fillStyle = "#fff"; for (const q of use) { ctx.beginPath(); ctx.arc(X(q), Y(q), s * 3, 0, 7); ctx.fill(); }
     ctx.fillStyle = LIME; ctx.beginPath(); ctx.arc(X(use[1]), Y(use[1]), s * 4.5, 0, 7); ctx.fill();
+    const ids = (side ? JOINT[EX[EXK].j].R : JOINT[EX[EXK].j].L);
+    [0, 2].forEach(k => { const f = Math.round(s * 7); pill(X(use[k]) + s * 7, Y(use[k]) - f * .7, PTN[ids[k]], f, false); });
     if (a != null) { const f = Math.round(s * 10); pill(X(use[1]) + s * 8, Y(use[1]) - f * .7, Math.round(a) + "°", f, true); }
   }
 }
