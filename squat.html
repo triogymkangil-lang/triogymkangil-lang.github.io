@@ -75,9 +75,34 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .hint{margin:0;color:var(--sub);font-size:15px}
 .pbtns button.main{background:var(--or);color:#fff}
 .sets small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.rec{border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px}
+.rec h2,.rec h3{margin:0}.rec h3{font-size:18px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cmp div{background:var(--soft);border-radius:14px;padding:10px;text-align:center}
+.cmp span{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.cmp b{display:block;font-size:clamp(24px,7vw,34px);font-weight:900;line-height:1.1}
+.cmp small{display:block;font-size:13px;color:var(--sub)}
+.cmp i{font-style:normal;font-weight:900}.cmp .up{color:var(--ok)}.cmp .down{color:var(--bad)}
+.cmpex{display:grid;gap:4px}
+.cmpex .bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:15px}
+.cmpex .bar i{display:block;height:12px;border-radius:6px;background:var(--or)}.cmpex .bar i.last{background:var(--line)}
+.store ul{padding-left:20px;font-size:15px}
 .hist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .hist li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:15px}
 .hist b{color:var(--orD)}
+.goal{background:var(--soft);border-radius:16px;padding:14px;display:grid;gap:10px}
+.goal h2{margin:0}
+.painbtn{border-color:var(--bad);color:var(--bad);font-size:16px}
+.painbtn[aria-pressed=true]{background:var(--bad);color:#fff}
+.painnote{border-left:5px solid var(--bad);background:var(--bg);padding:10px 12px;border-radius:10px;font-size:15px}
+.painnote b{display:block;color:var(--bad)}
+.gboth{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.glabel{display:grid;gap:6px;font-weight:700}
+.glabel .num{grid-template-columns:52px minmax(0,1fr) 52px}
+.glabel > b{display:none}
+.ok{color:var(--ok);font-weight:900}.notyet{color:var(--sub)}
+#reps li{grid-template-columns:3.5em 1fr auto}
+#reps li small{grid-column:1/-1;font-size:14px}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .exs button[aria-pressed=true]{background:var(--or);color:#fff}
 .th{background:var(--soft);border-radius:16px;padding:14px}
@@ -139,7 +164,7 @@ ul{margin:6px 0 0;padding-left:20px}
   <p id="msg" aria-live="polite"></p>
 
   <div id="board">
-    <div class="tile big"><span id="exName">스쿼트</span><b id="cnt">0</b><span>회</span></div>
+    <div class="tile big"><span id="exName">스쿼트</span><b id="cnt">0</b><span id="goodN">회</span></div>
     <div class="tile"><span id="angName">지금 무릎 각도</span><b id="ang">–</b><span id="side">&nbsp;</span></div>
     <div class="tile"><span>지금 자세</span><b id="pos" style="font-size:clamp(24px,7vw,36px)">–</b><span>&nbsp;</span></div>
   </div>
@@ -152,7 +177,44 @@ ul{margin:6px 0 0;padding-left:20px}
     <div id="rows"></div>
     <div class="pbtns"><button type="button" id="addRow">+ 종목 추가</button><button type="button" id="saveSets" class="main">체크한 세트를 기록에 저장</button></div>
     <p class="hint" id="planMsg" aria-live="polite"></p>
-    <details id="histBox"><summary>저장한 기록</summary><ul id="hist" class="hist"></ul><button type="button" id="clearDay" style="margin-top:8px;min-height:48px;font-size:15px">오늘 체크 지우기</button></details>
+    <button type="button" id="clearDay" style="min-height:48px;font-size:15px">오늘 체크 지우기 (저장한 기록은 그대로)</button>
+  </section>
+
+  <section class="rec" aria-labelledby="recT">
+    <h2 id="recT">내 기록</h2>
+    <div class="cmp" id="cmp"></div>
+    <div id="cmpEx" class="cmpex"></div>
+    <h3>날짜별 기록</h3>
+    <ul id="hist" class="hist"></ul>
+    <details class="store">
+      <summary>기록은 어디에 저장되나요? · 지우는 법</summary>
+      <ul>
+        <li>날짜·종목·세트·횟수는 <b>이 휴대폰의 이 브라우저 안에만</b> 저장돼요. 센터나 다른 곳으로 보내지 않아요.</li>
+        <li>그래서 다른 휴대폰이나 다른 브라우저(예: 사파리 ↔ 크롬)에서 열면 기록이 보이지 않아요.</li>
+        <li>시크릿·개인정보 보호 모드로 열면 창을 닫을 때 기록이 지워져요.</li>
+        <li>브라우저에서 「방문 기록·웹사이트 데이터 지우기」를 하면 기록도 함께 지워져요.</li>
+        <li><b>이 화면에서 지우기</b>: 아래 「기록 모두 지우기」를 누르고 한 번 더 확인하면 돼요. 되돌릴 수 없어요.</li>
+        <li><b>아이폰 설정에서 지우기</b>: 설정 → 앱 → Safari → 고급 → 웹사이트 데이터 → triogymkangil-lang.github.io → 삭제</li>
+        <li><b>안드로이드 크롬에서 지우기</b>: 크롬 ⋮ → 설정 → 사이트 설정 → 모든 사이트 → triogymkangil-lang.github.io → 삭제</li>
+      </ul>
+      <button type="button" id="wipe" style="min-height:52px;font-size:16px;border-color:var(--bad);color:var(--bad)">기록 모두 지우기</button>
+      <div id="wipeAsk" class="painnote" hidden style="margin-top:8px"><b>정말 모든 기록을 지울까요?</b>저장한 세트, 체크, 운동 계획, 편한 범위 설정이 이 브라우저에서 모두 지워지고 되돌릴 수 없어요.
+        <div class="pbtns" style="margin-top:8px"><button type="button" id="wipeYes" style="border-color:var(--bad);color:var(--bad)">네, 모두 지울게요</button><button type="button" id="wipeNo">아니요</button></div></div>
+    </details>
+  </section>
+
+  <section class="goal" aria-labelledby="goalT">
+    <h2 id="goalT">내 편한 범위</h2>
+    <button type="button" id="pain" class="painbtn" aria-pressed="false">아픈 곳이 있어요 · 편한 범위로 할게요</button>
+    <div id="painNote" class="painnote" role="note" hidden><b>통증이 있으면 바로 멈추세요.</b>멈춘 뒤에는 의사·물리치료사 같은 전문가에게 확인해 주세요. 깊게 하지 않아도 괜찮아요. 아래 칸에 내가 편하게 할 수 있는 만큼만 적으세요.</div>
+    <p id="goalHelp" class="hint"></p>
+    <div class="gboth">
+      <label class="glabel"><span id="goalAL">가장 깊어도 되는 각도</span><span class="num"><button type="button" data-g="a" data-d="-5" aria-label="5도 내리기">−</button><input id="goalA" type="number" inputmode="numeric" min="20" max="180"><button type="button" data-g="a" data-d="5" aria-label="5도 올리기">+</button></span><b>°</b></label>
+      <label class="glabel"><span id="goalBL">적어도 이 각도까지</span><span class="num"><button type="button" data-g="b" data-d="-5" aria-label="5도 내리기">−</button><input id="goalB" type="number" inputmode="numeric" min="20" max="180"><button type="button" data-g="b" data-d="5" aria-label="5도 올리기">+</button></span><b>°</b></label>
+    </div>
+    <button type="button" id="goalReset" style="min-height:48px;font-size:16px">기본값으로</button>
+    <p id="goalErr" style="margin:0;color:var(--bad);font-weight:700" aria-live="polite"></p>
+    <p class="hint">「내 설정 충족」은 가장 깊은(또는 가장 많이 편) 순간의 각도가 내가 정한 두 숫자 사이에 있었는지만 보여 줘요. 자세가 맞는지 틀린지를 판단하거나 진단하는 것이 아니에요. 기준을 바꿔도 영상에서 잰 각도는 그대로 남아요.</p>
   </section>
 
   <section class="th">
@@ -172,7 +234,7 @@ ul{margin:6px 0 0;padding-left:20px}
     <ol id="reps"><li style="display:block;color:var(--sub)">아직 센 횟수가 없어요.</li></ol>
   </section>
 
-  <div class="note"><b>측정은 참고용이에요</b>무릎·허리·어깨·팔꿈치에 통증이 있거나 어지러우면 바로 멈추고 직원에게 알려 주세요. 카메라 각도·옷·조명에 따라 각도가 몇 도씩 다르게 나올 수 있어요.</div>
+  <div class="note"><b>측정은 참고용이에요</b>무릎·허리·어깨·팔꿈치에 통증이 있거나 어지러우면 바로 멈추고, 의사·물리치료사 같은 전문가에게 확인해 주세요. 센터 직원에게도 알려 주세요. 이 앱은 진단하지 않아요. 카메라 각도·옷·조명에 따라 각도가 몇 도씩 다르게 나올 수 있어요.</div>
 
   <details>
     <summary>어떻게 세나요?</summary>
@@ -227,6 +289,13 @@ const EX = {
     film: ["벤치 옆쪽에서, 벤치 높이 정도에 휴대폰을 세워 두고 찍어요.", "원판이 팔꿈치·손목을 가리지 않게, 머리 쪽 대각선보다 바로 옆이 좋아요."] },
 };
 let EXK = "squat", TH = { hi: 160, lo: 100 };
+// 내 편한 범위: v = 목표 각도. 아픈 곳이 있을 때(pain) 기본값은 덜 깊게. 진단이 아니라 회원이 정한 기준이에요
+const GOALD = {
+  squat: { a: 50, b: 100, pa: 90, pb: 125, part: "무릎", j: "무릎", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 앉기", what: "반복마다 가장 깊이 앉은 순간의 무릎 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 무릎이 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 앉게 정하세요." },
+  pullup: { a: 40, b: 80, pa: 60, pb: 110, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 굽혀도 되는 각도", bL: "적어도 이 각도까지는 당기기", what: "반복마다 가장 많이 굽힌 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「가장 많이 굽혀도 되는 각도」를 올려서 덜 굽히게 정하세요." },
+  dead: { a: 180, b: 165, pa: 180, pb: 155, part: "허리·무릎", j: "고관절", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 고관절 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「적어도 이 각도까지는 펴기」를 내려서 덜 펴도 되게 정하세요." },
+  bench: { a: 60, b: 95, pa: 85, pb: 120, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 내리기", what: "반복마다 가장 깊이 내린 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 어깨가 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 내리게 정하세요." } };
+let GOAL = { a: 50, b: 100, pain: false };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
 let lm = null, mode = "", busy = false, lastTs = 0, lastT = -1, url = "";
@@ -317,11 +386,11 @@ $("play").onclick = () => { if (running) stopRun(); else run(); };
 function finished() {
   setTimeout(() => planAfter(EXK, count), 0);
   $("play").textContent = "▶ 다시 분석";
-  $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 아래 영상을 눌러 다시 볼 수 있어요";
+  $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 내 설정 충족 " + reps.filter(meets).length + "회 · 영상을 눌러 다시 볼 수 있어요";
   showChips(); vid.currentTime = 0; viewing = true;
   const hid = seen ? hidden / seen : 0;
   const E = EX[EXK], J = JOINT[E.j];
-  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
+  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (count ? " 내 설정(" + rng().join("°~") + "°)을 충족한 반복은 " + reps.filter(meets).length + "회예요." : "") + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
 };
 $("again").onclick = async () => { stopRun(); await new Promise(r => setTimeout(r, 80)); lastT = -1; $("msg").textContent = "처음부터 다시 세요."; run(); };
 
@@ -365,20 +434,60 @@ function step(ft) {
 // 시작 자세 → 반대 자세(2프레임 연속) → 다시 시작 자세 = 1회. 시작 자세로 돌아오기 전엔 다시 세지 않아요
 function count1(a) {
   const t = lastT, E = EX[EXK], hiStart = E.start === "hi";
-  const inStart = hiStart ? a >= TH.hi : a <= TH.lo, inTurn = hiStart ? a <= TH.lo : a >= TH.hi;
+  const tLo = Math.min(TH.hi - 20, Math.max(TH.lo, GOAL.b + 10)), tHi = Math.max(TH.lo + 20, Math.min(TH.hi, GOAL.b - 10));
+  const inStart = hiStart ? a >= TH.hi : a <= TH.lo, inTurn = hiStart ? a <= tLo : a >= tHi;
   if (state === "wait") { if (inStart) state = "start"; }
   else if (state === "start") { if (inTurn) { if (++downN >= 2) { state = "turn"; ext = a; extT = t; } } else downN = 0; }
   else if (state === "turn") {
     if (hiStart ? a < ext : a > ext) { ext = a; extT = t; }
-    if (inStart && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(ext), t, at: extT }); state = "start"; downN = 0; ext = null; $("cnt").textContent = count; showReps(); }
+    if (inStart && t - lastRepT >= MINGAP) { count++; lastRepT = t; reps.push({ n: count, a: Math.round(ext), raw: ext, t, at: extT }); state = "start"; downN = 0; ext = null; $("cnt").textContent = count; showReps(); showGood(); }
   }
   $("pos").textContent = state === "wait" ? "준비" : state === "turn" ? (hiStart ? E.loN : E.hiN) : (a >= TH.hi ? E.hiN : a <= TH.lo ? E.loN : "움직이는 중");
 }
+const rng = () => [Math.min(GOAL.a, GOAL.b), Math.max(GOAL.a, GOAL.b)];
+const meets = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(); return v >= lo && v <= hi; };
+const goodTxt = r => { const v = Math.round(r.raw ?? r.a), hiStart = EX[EXK].start === "hi";
+  if (meets(r)) return "✓ 내 설정 충족 (" + rng().join("°~") + "°)";
+  const beyond = hiStart ? v < GOAL.a : v > GOAL.a; // 정한 것보다 더 깊이(더 많이) 감
+  return beyond ? "내 설정보다 " + Math.abs(v - GOAL.a) + "° 더 " + (hiStart ? "깊었어요" : "폈어요") : "내 설정까지 " + Math.abs(v - GOAL.b) + "° 남았어요"; };
+function showGood() { const g = reps.filter(meets).length; $("goodN").textContent = reps.length ? "회 · 내 설정 충족 " + g + "회" : "회"; }
 function showReps() {
   const el = $("reps"), hiStart = EX[EXK].start === "hi";
+  showGood();
   if (!reps.length) { el.innerHTML = '<li style="display:block;color:var(--sub)">아직 센 횟수가 없어요.</li>'; return; }
-  el.innerHTML = reps.map(r => `<li><b>${r.n}회</b><u style="width:${Math.max(8, Math.min(100, hiStart ? (180 - r.a) / 1.2 : r.a / 1.8))}%"></u><em>${r.a}° · ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, "0")}</em></li>`).join("");
+  el.innerHTML = reps.map(r => `<li><b>${r.n}회</b><u style="width:${Math.max(8, Math.min(100, hiStart ? (180 - r.a) / 1.2 : r.a / 1.8))}%"></u><em>잰 각도 ${r.a}° · ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, "0")}</em><small class="${meets(r) ? "ok" : "notyet"}">${goodTxt(r)}</small></li>`).join("");
 }
+
+function showGoal() {
+  const gd = GOALD[EXK];
+  $("goalA").value = GOAL.a; $("goalB").value = GOAL.b; $("goalAL").textContent = gd.aL; $("goalBL").textContent = gd.bL; $("goalErr").textContent = "";
+  $("goalHelp").textContent = gd.what;
+  $("pain").setAttribute("aria-pressed", GOAL.pain); $("pain").textContent = GOAL.pain ? gd.part + "이(가) 불편해요 · 편한 범위로 하는 중" : "아픈 곳이 있어요 · 편한 범위로 할게요";
+  $("painNote").hidden = !GOAL.pain;
+  if (typeof showReps === "function" && reps) { showReps(); if (!$("chips").hidden) showChips(); }
+}
+function setGoal(k, v) {
+  v = Math.round(+v);
+  if (!(v >= 20 && v <= 180)) { $("goalErr").textContent = "20°~180° 사이로 적어 주세요."; showGoal(); return; }
+  const n = Object.assign({}, GOAL, { [k]: v });
+  if (Math.abs(n.a - n.b) < 5) { $("goalErr").textContent = "두 숫자는 5° 이상 차이 나게 정해 주세요."; return; }
+  if (EX[EXK].start === "hi" && n.b >= TH.hi - 10) { $("goalErr").textContent = "「" + GOALD[EXK].bL + "」는 " + (TH.hi - 10) + "°보다 작아야 1회로 셀 수 있어요."; return; }
+  GOAL = n; store.set("trio-pose-goal-" + EXK, GOAL); showGoal();
+}
+$("goalA").onchange = () => setGoal("a", $("goalA").value);
+$("goalB").onchange = () => setGoal("b", $("goalB").value);
+document.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) setGoal(b.dataset.g, GOAL[b.dataset.g] + +b.dataset.d); });
+$("goalReset").onclick = () => { const gd = GOALD[EXK]; GOAL = GOAL.pain ? { a: gd.pa, b: gd.pb, pain: true } : { a: gd.a, b: gd.b, pain: false }; store.set("trio-pose-goal-" + EXK, GOAL); showGoal(); };
+$("pain").onclick = () => {
+  const gd = GOALD[EXK], hiStart = EX[EXK].start === "hi";
+  GOAL.pain = !GOAL.pain;
+  if (GOAL.pain) { // 켜면 덜 깊은 기본값으로 (이미 더 편하게 적어 둔 값은 그대로)
+    if (hiStart ? GOAL.a < gd.pa : GOAL.a > gd.pa) GOAL.a = gd.pa;
+    if (hiStart ? GOAL.b < gd.pb : GOAL.b > gd.pb) GOAL.b = gd.pb;
+  }
+  store.set("trio-pose-goal-" + EXK, GOAL); showGoal();
+  $("goalErr").textContent = GOAL.pain ? "편한 범위로 바꿨어요. 두 숫자는 내가 편한 만큼으로 고쳐 주세요." : "";
+};
 
 // ---------- 종목·기준 각도
 $("exs").innerHTML = Object.entries(EX).map(([k, e]) => `<button type="button" data-ex="${k}" aria-pressed="${k === EXK}">${e.n.replace(" (", "<br><small style=\"font-size:13px;font-weight:400\">(").replace(")", ")</small>")}</button>`).join("");
@@ -389,6 +498,9 @@ function setEx(k, keepCount) {
   $("exName").textContent = E.n.replace(/ \(.*\)/, ""); $("angName").textContent = "지금 " + J.n + " 각도";
   $("thHelp").textContent = E.help; $("thHiL").textContent = E.hiL; $("thLoL").textContent = E.loL;
   $("thHi").value = TH.hi; $("thLo").value = TH.lo; $("thErr").textContent = "";
+  const gs = store.get("trio-pose-goal-" + k), gd = GOALD[k];
+  GOAL = gs && +gs.a && +gs.b ? { a: +gs.a, b: +gs.b, pain: !!gs.pain } : { a: gd.a, b: gd.b, pain: false };
+  showGoal();
   $("repsT").textContent = E.repsT; $("repsS").textContent = E.repsS + " 영상에서 잰 숫자만 보여 줘요.";
   $("filmTips").innerHTML = E.film.map(x => "<li>" + x + "</li>").join("");
   $("emptyS").textContent = E.film[0];
@@ -416,7 +528,7 @@ function drawAt(t) {
 }
 function showChips() {
   const el = $("chips");
-  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${r.n}회 · ${r.a}°</button>`).join("");
+  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${meets(r) ? "✓ " : ""}${r.n}회 · ${r.a}°</button>`).join("");
   el.hidden = !reps.length;
 }
 $("chips").addEventListener("click", async e => {
@@ -495,7 +607,17 @@ function renderPlan() {
   }).join("") || '<p class="hint">종목이 없어요. 「+ 종목 추가」를 눌러 주세요.</p>';
   const byDay = {}; HIST.forEach(h => { const k = h.d + "|" + h.ex + "|" + h.reps; (byDay[k] = byDay[k] || []).push(h.set + 1); });
   $("hist").innerHTML = Object.entries(byDay).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 30).map(([k, v]) => { const [d, ex, reps] = k.split("|"); return "<li><span>" + d.slice(5).replace("-", "/") + "</span><span><b>" + (EX[ex] ? EX[ex].n : ex) + "</b> " + v.sort((a, b) => a - b).join("·") + "세트 · 세트마다 " + reps + "회</span></li>"; }).join("") || "<li style=\"display:block\">아직 저장한 기록이 없어요.</li>";
-  saveP();
+  saveP(); renderStats();
+}
+function weekOf(offset) { const n = new Date(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7) + 7 * offset); return Array.from({ length: 7 }, (_, i) => ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i))); }
+function sumWeek(days) { const H = HIST.filter(h => days.includes(h.d)), ex = {}; H.forEach(h => { ex[h.ex] = (ex[h.ex] || 0) + h.reps; }); return { days: new Set(H.map(h => h.d)).size, sets: H.length, reps: H.reduce((a, h) => a + h.reps, 0), ex }; }
+function renderStats() {
+  const A = sumWeek(weekOf(0)), B = sumWeek(weekOf(-1));
+  const diff = (a, b) => { const d = a - b; return d === 0 ? "지난주와 같아요" : (d > 0 ? '<i class="up">▲ ' : '<i class="down">▼ ') + Math.abs(d) + "</i> 지난주보다"; };
+  $("cmp").innerHTML = [["운동한 날", A.days, B.days, "일"], ["세트", A.sets, B.sets, "세트"], ["총 횟수", A.reps, B.reps, "회"]].map(([n, a, b, u]) => `<div><span>이번 주 ${n}</span><b>${a}</b><small>지난주 ${b}${u}</small><small>${diff(a, b)}</small></div>`).join("");
+  const keys = [...new Set([...Object.keys(A.ex), ...Object.keys(B.ex)])], mx = Math.max(1, ...keys.flatMap(k => [A.ex[k] || 0, B.ex[k] || 0]));
+  $("cmpEx").innerHTML = keys.length ? '<p class="hint">종목별 총 횟수 (주황 = 이번 주, 회색 = 지난주)</p>' + keys.map(k => { const n = EX[k] ? EX[k].n.replace(/ \(.*\)/, "") : k; return `<div class="bar"><span>${n}</span><i style="width:${Math.max(2, (A.ex[k] || 0) / mx * 100)}%"></i><b>${A.ex[k] || 0}회</b></div><div class="bar"><span></span><i class="last" style="width:${Math.max(2, (B.ex[k] || 0) / mx * 100)}%"></i><small>${B.ex[k] || 0}회</small></div>`; }).join("")
+    : '<p class="hint">이번 주와 지난주에 저장한 기록이 없어요. 세트를 체크하고 「체크한 세트를 기록에 저장」을 눌러 주세요.</p>';
 }
 const rowOf = el => PLAN.rows.find(r => r.id === el.closest("[data-row]")?.dataset.row);
 $("rows").addEventListener("click", e => {
@@ -514,6 +636,13 @@ $("rows").addEventListener("change", e => {
   renderPlan();
 });
 $("addRow").onclick = () => { PLAN.rows.push({ id: uid(), ex: EXK, sets: 3, reps: 10 }); $("planMsg").textContent = EX[EXK].n + " 3세트 × 10회를 넣었어요. 바꿀 수 있어요."; renderPlan(); };
+$("wipe").onclick = () => { $("wipeAsk").hidden = false; $("wipeYes").focus(); };
+$("wipeNo").onclick = () => { $("wipeAsk").hidden = true; };
+$("wipeYes").onclick = () => {
+  try { Object.keys(localStorage).filter(k => k.startsWith("trio-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  HIST = []; LOG = {}; PLAN = { freq: 3, rows: [{ id: uid(), ex: "squat", sets: 3, reps: 10 }] };
+  $("wipeAsk").hidden = true; setEx(EXK, true); renderPlan(); $("planMsg").textContent = "이 브라우저의 기록을 모두 지웠어요.";
+};
 $("clearDay").onclick = () => { delete LOG[today()]; $("planMsg").textContent = "오늘 체크를 지웠어요. 저장한 기록은 그대로예요."; renderPlan(); };
 $("saveSets").onclick = () => {
   const d = today(), L = LOG[d] || {}, add = [];
