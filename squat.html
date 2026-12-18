@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>운동 자세 체크</title>
+<title>운동 자세 리포트 · 트리오짐</title>
 <meta name="claude:search" content="스쿼트·풀업·데드리프트·벤치프레스 영상을 올리면 브라우저 안에서 MediaPipe 포즈 인식으로 몸의 관절 33개를 찾아 영상 위에 관절선을 그려 주는 앱이에요. 무릎·팔꿈치·엉덩이 각도로 반복 횟수를 세고, 기준 각도를 화면에서 바꿀 수 있어요. 주황색 큰 버튼의 모바일용 화면이고, 영상은 밖으로 보내지 않아요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#16110d);--ink:light-dark(#1b1410,#f6efe9);--sub:light-dark(#6b5d53,#c2b3a7);--or:#ff6a1a;--orD:light-dark(#d9530b,#ff8a45);--soft:light-dark(#fff3ea,#2a1d14);--line:light-dark(#f0dccd,#3b2a1e);--ok:light-dark(#137a43,#5fd394);--bad:light-dark(#c0261d,#ff7b72)}
+:root{color-scheme:dark;--bg:#0b0b0b;--ink:#f3eee4;--sub:#a29c91;--or:#ffc72c;--orD:#ffc72c;--soft:#161513;--line:#2d2a25;--ok:#ffc72c;--bad:#ff7a6b;--card:#121211}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
-header{background:var(--or);color:#fff;padding:18px 16px 16px}
+header{background:var(--or);color:#111;padding:18px 16px 16px}
 header div,main{max-width:760px;margin:0 auto}
 header small{display:block;font-weight:700;opacity:.9}
 h1{margin:2px 0 0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:900}
@@ -30,8 +30,8 @@ main{padding:14px 16px 40px;display:grid;gap:14px}
 #empty{color:#fff;text-align:center;padding:30px 18px;font-weight:700}
 #empty span{display:block;font-weight:400;opacity:.8;font-size:14px;margin-top:6px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-button,.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 16px;border-radius:16px;border:2px solid var(--or);background:var(--bg);color:var(--orD);font-family:inherit;font-weight:700;font-size:18px;line-height:1.2;cursor:pointer;text-align:center}
-.pick,button.main{background:var(--or);color:#fff}
+button,.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:18px;line-height:1.2;cursor:pointer;text-align:center}
+.pick,button.main{background:var(--or);color:#111;border-color:var(--or)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 #status button{min-height:44px;font-size:15px;padding:8px 12px}
@@ -39,33 +39,33 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg button{flex-direction:column;gap:2px;min-height:64px;font-size:17px}
 .seg button small{font-size:13px;font-weight:400}
-.seg button[aria-pressed=true]{background:var(--or);color:#fff}
+.seg button[aria-pressed=true]{background:var(--or);color:#111}
 #ana{background:#14161c;color:#fff;border-radius:18px 18px 0 0;padding:14px 16px 12px;display:grid;gap:8px;margin-bottom:-14px}
 #ana b{font-size:22px;font-weight:900}
 #ana span{font-size:14px;opacity:.8}
 .abar{height:8px;border-radius:5px;background:#2c3038;overflow:hidden}
-.abar i{display:block;height:100%;width:0;background:#c8f03c;border-radius:5px;transition:width .2s}
+.abar i{display:block;height:100%;width:0;background:var(--or);border-radius:5px;transition:width .2s}
 #ana:not([hidden]) + #stage{border-radius:0 0 18px 18px}
 #verr{background:var(--bg);border:3px solid var(--bad);border-radius:16px;padding:16px;display:grid;gap:8px}
 #verr > b{font-size:20px;color:var(--bad)}#verr p{margin:0}.vfmt{font-size:15px;color:var(--sub)}
-#repick{min-height:56px;font-size:18px;background:var(--or);color:#fff;border-color:var(--or)}
+#repick{min-height:56px;font-size:18px;background:var(--or);color:#111;border-color:var(--or)}
 .dbg{border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .dbg summary{font-weight:900;font-size:17px;min-height:40px;display:flex;align-items:center;cursor:pointer}
 .dbg h3{margin:14px 0 6px;font-size:16px}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.seg3 button{min-height:52px;font-size:17px}.seg3 button[aria-pressed=true]{background:var(--or);color:#fff;border-color:var(--or)}
+.seg3 button{min-height:52px;font-size:17px}.seg3 button[aria-pressed=true]{background:var(--or);color:#111;border-color:var(--or)}
 .dnow{font-weight:700;margin:8px 0}
 .jvis{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
 .jvis li{padding:6px 10px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}
 .jvis li.lo{opacity:.55;text-decoration:underline dotted}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .steps li{padding:6px 10px;border-radius:10px;color:var(--sub)}
-.steps li.on{background:var(--or);color:#fff;font-weight:900}
+.steps li.on{background:var(--or);color:#111;font-weight:900}
 #tag{position:absolute;left:10px;top:10px;padding:6px 10px;border-radius:10px;background:rgba(20,22,28,.78);color:#fff;font-size:14px;font-weight:700;line-height:1.3}
 [hidden]{display:none!important}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}
 .chips button{flex:none;min-height:48px;padding:8px 16px;font-size:16px;border-radius:24px}
-.chips button[aria-pressed=true]{background:var(--or);color:#fff}
+.chips button[aria-pressed=true]{background:var(--or);color:#111}
 .plan{border:2px solid var(--or);border-radius:18px;padding:14px;display:grid;gap:12px}
 .phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .phead h2{margin:0}
@@ -85,11 +85,11 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .sets label{display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 10px;line-height:1.2;border:2px solid var(--line);border-radius:14px;font-weight:700;cursor:pointer}
 .sets input{width:24px;height:24px;accent-color:var(--or)}
-.sets label:has(input:checked){border-color:var(--or);background:var(--or);color:#fff}
+.sets label:has(input:checked){border-color:var(--or);background:var(--or);color:#111}
 .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pbtns button{min-height:52px;font-size:16px}
 .hint{margin:0;color:var(--sub);font-size:15px}
-.pbtns button.main{background:var(--or);color:#fff}
+.pbtns button.main{background:var(--or);color:#111}
 .sets small{display:block;font-size:13px;font-weight:400;opacity:.85}
 .rec{border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px}
 .rec h2,.rec h3{margin:0}.rec h3{font-size:18px}
@@ -117,11 +117,16 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .glabel .num{grid-template-columns:52px minmax(0,1fr) 52px}
 .glabel > b{display:none}
 .ok{color:var(--ok);font-weight:900}
+.thview{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thview div{background:var(--soft);border-radius:14px;padding:10px 12px}
+.thview span{display:block;font-size:14px;color:var(--sub);font-weight:700}
+.thview b{font-size:26px;font-weight:900}
+.thview b span{display:inline;font-size:inherit;color:inherit}
 #reps em.sc{font-style:normal;font-size:22px;font-weight:900;color:var(--orD)}.notyet{color:var(--sub)}
 #reps li{grid-template-columns:3.5em 1fr auto}
 #reps li small{grid-column:1/-1;font-size:14px}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.exs button[aria-pressed=true]{background:var(--or);color:#fff}
+.exs button[aria-pressed=true]{background:var(--or);color:#111}
 .th{background:var(--soft);border-radius:16px;padding:14px}
 .th h2{margin:0}
 .throw{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
@@ -135,7 +140,7 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .tile{background:var(--soft);border-radius:16px;padding:12px;text-align:center}
 .tile b{display:block;font-size:clamp(34px,11vw,56px);line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
 .tile span{font-size:14px;color:var(--sub);font-weight:700}
-.tile.big{background:var(--or);color:#fff}.tile.big span{color:#fff}
+.tile.big{background:var(--or);color:#111}.tile.big span{color:#111}
 #msg{min-height:1.5em;font-weight:700;text-align:center}
 #reps{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 #reps li{display:grid;grid-template-columns:3.5em 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
@@ -146,50 +151,141 @@ h2{margin:6px 0 0;font-size:22px}
 .note b{display:block}
 details{border:1px solid var(--line);border-radius:12px;padding:10px 14px}summary{font-weight:700;cursor:pointer;min-height:28px}
 ul{margin:6px 0 0;padding-left:20px}
+/* ---- 트리오짐 검정·노랑 */
+body{background:var(--bg);letter-spacing:-.01em}
+main{max-width:620px;padding:22px 20px 48px;gap:16px}
+.scr{display:grid;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;margin:10px 0 0;color:var(--or);font-size:12px;font-weight:700;letter-spacing:.42em}
+.brand i{flex:0 0 26px;height:1px;background:var(--or)}
+.hero{margin:22px 0 0;font-family:"Noto Serif KR",serif;font-weight:900;font-size:clamp(44px,13vw,64px);line-height:1.08;letter-spacing:-.02em}
+.hero em{display:block;font-style:normal;color:var(--or)}
+.lead{margin:4px 0 10px;color:var(--sub);font-size:18px;line-height:1.6}
+.exs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.exs button{display:grid;justify-items:start;align-content:center;gap:6px;text-align:left;min-height:112px;padding:18px;border-radius:18px;font-size:22px;font-weight:900}
+.exs button small{font-size:15px;font-weight:400;color:var(--sub)}
+.exs button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--line)}
+.beta{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:7px;background:var(--or);color:#111;font-size:12px;font-weight:900;vertical-align:3px}
+.priv{margin:0;text-align:center;color:var(--sub);font-size:14px}
+.ghost{min-height:56px;font-size:17px}
+.back{justify-self:start;min-height:44px;width:48px;padding:0;border:0;background:none;color:var(--sub);font-size:30px;justify-content:flex-start}
+.ttl{margin:0;font-family:"Noto Serif KR",serif;font-size:clamp(28px,8vw,36px);font-weight:900}
+ol.guide{list-style:none;counter-reset:g;margin:0;padding:0}
+ol.guide li{counter-increment:g;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:18px}
+ol.guide li::before{content:counter(g);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--or);color:#111;font-weight:900}
+.pick.big{min-height:66px;font-size:20px;font-weight:900}
+#status{background:var(--soft);border:1px solid var(--line)}
+#ana{background:none;color:var(--ink);padding:0;margin:0;gap:10px;border-radius:0}
+#ana b{font-family:"Noto Serif KR",serif;font-size:clamp(30px,9vw,40px)}
+#ana span{color:var(--sub);opacity:1;font-size:15px}
+.abar{background:#222}
+#stage{border-radius:18px;background:#000;border:1px solid var(--line)}
+.ovl{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:6px;align-items:center;z-index:2;line-height:1.2}
+.ovTag{flex:none;padding:7px 12px;border-radius:18px;background:rgba(8,8,8,.75);color:#fff;font-size:13px;font-weight:700;border:1px solid rgba(255,199,44,.55)}
+.ovTag b{color:var(--or)}
+.ovl .chips{padding:0;overflow-x:auto;scrollbar-width:none}
+.ovl .chips button{min-height:34px;padding:4px 10px;font-size:14px;border-radius:12px;background:rgba(8,8,8,.75);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.ovl .chips button[aria-pressed=true]{background:var(--or);color:#111;border-color:var(--or)}
+#ovBot{position:absolute;left:0;right:0;bottom:14px;display:grid;justify-items:center;gap:6px;z-index:2;line-height:1.3;pointer-events:none}
+#ovRep{color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000}
+#ovCue{max-width:90%;padding:9px 16px;border-radius:12px;background:var(--or);color:#111;font-size:17px;font-weight:900;text-align:center}
+#tag{top:auto;bottom:10px;left:10px;font-size:12px;opacity:.85}
+#ovBot:not([hidden]) ~ #tag{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:12px}
+.sgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sgrid button{flex-direction:column;gap:4px;min-height:86px;padding:8px 2px;background:#0b0b0b;border-radius:14px}
+.sgrid b{font-size:clamp(24px,7.4vw,36px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.sgrid small{font-size:13px;color:var(--sub);font-weight:400}
+.sgrid .avg{background:var(--or);border-color:var(--or);color:#111}.sgrid .avg small{color:#111}
+.ctl{margin:8px 0 0;font-family:"Noto Serif KR",serif;font-size:23px;font-weight:900}
+ol.cues{list-style:none;counter-reset:c;margin:0;padding:0}
+.cues li{counter-increment:c;display:grid;grid-template-columns:36px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cues li:last-child{border-bottom:0}
+.cues li::before{content:counter(c);color:var(--or);font-family:"Noto Serif KR",serif;font-size:28px;font-weight:900;line-height:1}
+.cues li.good::before{content:"✓"}
+.cues b{display:block;font-size:18px}.cues small{color:var(--sub);font-size:14px}
+details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weight:400}
+.center{text-align:center}
+.note{border-left:3px solid var(--or);background:var(--soft)}
+#reps li{border-color:var(--line)}
+.plan{border:1px solid var(--or)}
 </style>
 </head>
 <body>
-<header><div><small>트리오짐 · 운동친구 트리오</small><h1>운동 자세 체크</h1></div></header>
 <main>
   <div id="status" class="load" role="status" aria-live="polite"><i></i><span id="stxt">자세 인식 모델을 불러오는 중이에요…</span></div>
 
-  <div id="ana" hidden>
-    <b id="anaT">분석 중이에요</b>
-    <div class="abar"><i id="anaBar"></i></div>
-    <span id="anaS">몸 33개 점을 따라가는 중… 0%</span>
-  </div>
-  <div id="stage">
-    <div id="empty"><span id="emptyT" style="display:inline;font-size:inherit;opacity:1;margin:0">운동 종목을 고르고 영상을 골라 주세요</span><span id="emptyS">머리부터 발끝까지 다 보이게 찍으면 정확해요</span></div>
-    <div id="verr" hidden role="alert"><b>영상을 열 수 없어요</b><p id="verrWhy"></p><p class="vfmt">쓸 수 있는 영상: <b>MP4</b>, <b>MOV</b>(아이폰 카메라), <b>WebM</b> · 휴대폰 카메라로 찍은 영상이면 대부분 돼요 · 3분 이하로 잘라서 올리면 빨라요</p><button type="button" id="repick">다른 영상 고르기</button></div>
-    <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas><div id="tag" hidden></div></div>
-  </div>
-  <div id="chips" class="chips" hidden aria-label="회차로 가기"></div>
-
-  <div>
-    <h2 style="margin:0 0 8px">종목</h2>
+  <section id="sHome" class="scr">
+    <p class="brand"><i></i>TRIOGYM<i></i></p>
+    <h1 class="hero">운동 자세<em>리포트</em></h1>
+    <p class="lead">옆에서 찍은 운동 영상 하나면<br>회마다 점수와 다음에 신경 쓸 점을 알려 드려요.</p>
     <div class="exs" id="exs" role="group" aria-label="운동 종목"></div>
-  </div>
-  <div class="seg" role="group" aria-label="분석 정확도">
-    <button type="button" id="mLite" aria-pressed="true">빠르게<small>기본 · 6MB</small></button>
-    <button type="button" id="mHeavy" aria-pressed="false">정밀하게<small>기구에 가려질 때 · 30MB</small></button>
-  </div>
-  <p id="mHint" class="hint" style="margin:0"></p>
-  <div class="btns">
-    <label class="pick" id="pickL">영상 고르기<input id="file" type="file" accept="video/*"></label>
-    <button id="play" class="main" type="button" disabled>▶ 분석 시작</button>
-    <button id="again" type="button" disabled>↺ 처음부터</button>
-  </div>
+    <p class="priv">영상은 이 휴대폰 안에서만 분석해요. 어디에도 올라가지 않아요.</p>
+    <button type="button" id="goLog" class="ghost">오늘 운동 계획 · 내 기록</button>
+  </section>
 
-  <p id="msg" aria-live="polite"></p>
+  <section id="sGuide" class="scr" hidden>
+    <button type="button" class="back" data-go="sHome" aria-label="처음 화면으로">←</button>
+    <h2 class="ttl"><span id="gName">스쿼트</span> 찍는 법</h2>
+    <ol class="guide" id="filmTips"></ol>
+    <div id="verr" hidden role="alert"><b>영상을 열 수 없어요</b><p id="verrWhy"></p><p class="vfmt">쓸 수 있는 영상: <b>MP4</b>, <b>MOV</b>(아이폰 카메라), <b>WebM</b> · 휴대폰 카메라로 찍은 영상이면 대부분 돼요 · 3분 이하로 잘라서 올리면 빨라요</p><button type="button" id="repick">다른 영상 고르기</button></div>
+    <label class="pick big" id="pickL">영상 찍기 / 고르기<input id="file" type="file" accept="video/*"></label>
+    <p class="hint">한 세트(2~10회), 20초 안쪽 영상이 가장 빨라요.</p>
+    <div class="seg" role="group" aria-label="분석 정확도" hidden>
+      <button type="button" id="mLite" aria-pressed="true">빠르게<small>기본 · 6MB</small></button>
+      <button type="button" id="mHeavy" aria-pressed="false">정밀하게<small>기구에 가려질 때 · 30MB</small></button>
+    </div>
+    <p id="mHint" class="hint" hidden></p>
+  </section>
 
+  <section id="sAna" class="scr" hidden>
+    <div id="ana" hidden>
+      <b id="anaT">분석 중이에요</b>
+      <div class="abar"><i id="anaBar"></i></div>
+      <span id="anaS">몸 33개 점을 따라가는 중… 0%</span>
+    </div>
+    <div id="anaSlot">
+      <div id="stage">
+        <div id="empty"><span id="emptyT" style="display:inline;font-size:inherit;opacity:1;margin:0">영상을 불러오는 중이에요</span><span id="emptyS"></span></div>
+        <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas>
+          <div class="ovl"><span class="ovTag">TRIOGYM · <b id="ovEx">스쿼트</b></span><div id="chips" class="chips" hidden aria-label="회차로 가기"></div></div>
+          <div id="ovBot" hidden><small id="ovRep"></small><b id="ovCue"></b></div>
+          <div id="tag" hidden></div>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="cancel" class="ghost">그만하고 돌아가기</button>
+  </section>
+
+  <section id="sRes" class="scr" hidden>
+    <button type="button" class="back" data-go="sHome" aria-label="처음 화면으로">←</button>
+    <div id="resSlot"></div>
+    <div class="pbtns"><button type="button" id="replayBtn" class="ghost">다시 보기</button><button type="button" id="newVid" class="ghost">다른 영상</button></div>
+    <div class="card">
+      <div id="scoreGrid" class="sgrid"></div>
+      <h3 class="ctl">다음 운동 때 이것만</h3>
+      <ol id="cues" class="cues"></ol>
+      <details class="flat"><summary>회차별 전체 체크 보기</summary>
+        <h2 id="repsT" hidden></h2><p id="repsS" class="hint"></p>
+        <ol id="reps"></ol>
+      </details>
+    </div>
+    <p id="msg" class="hint center" aria-live="polite"></p>
+  <details class="dbg" id="dbgBox">
+    <summary>숫자가 이상할 때 확인하기</summary>
   <div id="board">
     <div class="tile big"><span id="exName">스쿼트</span><b id="cnt">0</b><span id="goodN">회</span></div>
     <div class="tile"><span id="angName">지금 무릎 각도</span><b id="ang">–</b><span id="side">&nbsp;</span></div>
     <div class="tile"><span>지금 자세</span><b id="pos" style="font-size:clamp(24px,7vw,36px)">–</b><span id="dir">&nbsp;</span></div>
   </div>
-
-  <details class="dbg" id="dbgBox">
-    <summary>숫자가 이상할 때 확인하기</summary>
+  <section class="th">
+    <h2>기준 각도</h2>
+    <p id="thHelp" style="margin:4px 0 10px;color:var(--sub)"></p>
+    <div class="thview">
+      <div><span id="thHiL">펴진 자세 기준</span><b><span id="thHiV">–</span>° 이상</b></div>
+      <div><span id="thLoL">굽힌 자세 기준</span><b><span id="thLoV">–</span>° 이하</b></div>
+    </div>
+    <p id="thSrc" class="hint" style="margin:8px 0 0">영상을 분석하면 그 영상의 움직임에 맞춰 앱이 자동으로 정해요.</p>
+  </section>
     <h3>재는 몸 쪽</h3>
     <p class="hint">카메라에 더 잘 보이는 쪽을 자동으로 골라요. 각도가 이상하면 카메라 쪽 다리·팔로 직접 정해 보세요.</p>
     <div class="seg3" id="sideSel"><button type="button" data-sd="auto">자동</button><button type="button" data-sd="L">왼쪽</button><button type="button" data-sd="R">오른쪽</button></div>
@@ -200,9 +296,14 @@ ul{margin:6px 0 0;padding-left:20px}
     <h3>반복을 세는 기준</h3>
     <p id="cntRule" class="dnow"></p>
     <ol id="cntSteps" class="steps"><li data-st="wait"></li><li data-st="start"></li><li data-st="turn"></li></ol>
-    <p class="hint">덜 세면: 반대 자세 숫자를 시작 자세 쪽으로 조금 옮기세요(덜 움직여도 세요). 더 세면: 반대로 옮기세요. 아래 「기준 각도」에서 바꿔요.</p>
+    <p class="hint">기준 각도는 영상의 움직임에 맞춰 앱이 자동으로 정해요. 그래도 수가 안 맞으면 몸 전체가 옆에서 보이게 다시 찍어 주세요.</p>
   </details>
+  <div class="note"><b>측정은 참고용이에요</b>무릎·허리·어깨·팔꿈치에 통증이 있거나 어지러우면 바로 멈추고, 의사·물리치료사 같은 전문가에게 확인해 주세요. 센터 직원에게도 알려 주세요. 이 앱은 진단하지 않아요. 카메라 각도·옷·조명에 따라 각도가 몇 도씩 다르게 나올 수 있어요.</div>
+    <div class="btns" hidden><button id="play" class="main" type="button" disabled>▶ 분석 시작</button><button id="again" type="button" disabled>↺ 처음부터</button></div>
+  </section>
 
+  <section id="sLog" class="scr" hidden>
+    <button type="button" class="back" data-go="sHome" aria-label="처음 화면으로">←</button>
   <section class="plan" aria-labelledby="planT">
     <div class="phead"><h2 id="planT">오늘 운동 계획 <small id="today" style="font-size:15px;color:var(--sub)"></small></h2><span id="week" class="week"></span></div>
     <p class="hint" style="margin-top:-6px">세트를 하나라도 체크한 날을 운동한 날로 세요. 한 주는 월요일에 시작해요.</p>
@@ -213,14 +314,13 @@ ul{margin:6px 0 0;padding-left:20px}
     <p class="hint" id="planMsg" aria-live="polite"></p>
     <button type="button" id="clearDay" style="min-height:48px;font-size:15px">오늘 체크 지우기 (저장한 기록은 그대로)</button>
   </section>
-
   <section class="rec" aria-labelledby="recT">
     <h2 id="recT">내 기록</h2>
     <div class="cmp" id="cmp"></div>
     <div id="cmpEx" class="cmpex"></div>
     <h3>날짜별 기록</h3>
     <ul id="hist" class="hist"></ul>
-    <details class="store">
+    <details class="store" hidden>
       <summary>기록은 어디에 저장되나요? · 지우는 법</summary>
       <ul>
         <li>날짜·종목·세트·횟수는 <b>이 휴대폰의 이 브라우저 안에만</b> 저장돼요. 센터나 다른 곳으로 보내지 않아요.</li>
@@ -236,8 +336,7 @@ ul{margin:6px 0 0;padding-left:20px}
         <div class="pbtns" style="margin-top:8px"><button type="button" id="wipeYes" style="border-color:var(--bad);color:var(--bad)">네, 모두 지울게요</button><button type="button" id="wipeNo">아니요</button></div></div>
     </details>
   </section>
-
-  <section class="goal" aria-labelledby="goalT">
+  <section class="goal" aria-labelledby="goalT" hidden>
     <h2 id="goalT">내 편한 범위</h2>
     <button type="button" id="pain" class="painbtn" aria-pressed="false">아픈 곳이 있어요 · 편한 범위로 할게요</button>
     <div id="painNote" class="painnote" role="note" hidden><b>통증이 있으면 바로 멈추세요.</b>멈춘 뒤에는 의사·물리치료사 같은 전문가에게 확인해 주세요. 깊게 하지 않아도 괜찮아요. 아래 칸에 내가 편하게 할 수 있는 만큼만 적으세요.</div>
@@ -250,45 +349,7 @@ ul{margin:6px 0 0;padding-left:20px}
     <p id="goalErr" style="margin:0;color:var(--bad);font-weight:700" aria-live="polite"></p>
     <p class="hint">「내 설정 충족」은 가장 깊은(또는 가장 많이 편) 순간의 각도가 내가 정한 두 숫자 사이에 있었는지만 보여 줘요. 자세가 맞는지 틀린지를 판단하거나 진단하는 것이 아니에요. 기준을 바꿔도 영상에서 잰 각도는 그대로 남아요.</p>
   </section>
-
-  <section class="th">
-    <h2>기준 각도</h2>
-    <p id="thHelp" style="margin:4px 0 10px;color:var(--sub)"></p>
-    <div class="throw">
-      <label><span id="thHiL">펴진 자세 기준</span><span class="num"><button type="button" data-d="hi" data-v="-5" aria-label="5도 내리기">−</button><input id="thHi" type="number" inputmode="numeric" min="30" max="180" step="1"><b>° 이상</b><button type="button" data-d="hi" data-v="5" aria-label="5도 올리기">+</button></span></label>
-      <label><span id="thLoL">굽힌 자세 기준</span><span class="num"><button type="button" data-d="lo" data-v="-5" aria-label="5도 내리기">−</button><input id="thLo" type="number" inputmode="numeric" min="20" max="175" step="1"><b>° 이하</b><button type="button" data-d="lo" data-v="5" aria-label="5도 올리기">+</button></span></label>
-    </div>
-    <p id="thErr" style="margin:8px 0 0;color:var(--bad);font-weight:700" aria-live="polite"></p>
-    <button type="button" id="thReset" style="margin-top:8px;min-height:48px;font-size:16px">기본값으로</button>
   </section>
-
-  <section>
-    <h2 id="repsT">회마다 가장 깊이 앉은 무릎 각도</h2>
-    <p id="repsS" style="margin:4px 0 8px;color:var(--sub)">각도가 작을수록 깊게 앉은 거예요. 영상에서 잰 숫자만 보여 줘요.</p>
-    <ol id="reps"><li style="display:block;color:var(--sub)">아직 센 횟수가 없어요.</li></ol>
-  </section>
-
-  <div class="note"><b>측정은 참고용이에요</b>무릎·허리·어깨·팔꿈치에 통증이 있거나 어지러우면 바로 멈추고, 의사·물리치료사 같은 전문가에게 확인해 주세요. 센터 직원에게도 알려 주세요. 이 앱은 진단하지 않아요. 카메라 각도·옷·조명에 따라 각도가 몇 도씩 다르게 나올 수 있어요.</div>
-
-  <details>
-    <summary>어떻게 세나요?</summary>
-    <ul>
-      <li>분석이 끝나면 영상을 눌러 관절선과 함께 다시 볼 수 있고, 「1회·2회…」를 누르면 그 회차에서 가장 깊은 순간으로 가요.</li>
-      <li>MediaPipe 포즈 인식으로 몸의 관절 33개를 찾아 영상 위에 선으로 그려요. 기구에 가려 잘 안 보이는 점은 흐리게 그려요. 잘 보이는 쪽(왼쪽·오른쪽)을 골라 각도를 재요.</li>
-      <li><b>스쿼트·데드리프트</b>는 어깨–고관절–무릎–발목–발끝을 한 줄로 이어 그리고, 고관절·무릎·발목 각도를 모두 보여 줘요.</li>
-      <li><b>스쿼트</b>: 엉덩이–무릎–발목 (무릎 각도). 서 있음 → 앉음 → 다시 서 있음 = 1회</li>
-      <li><b>풀업·벤치프레스</b>: 어깨–팔꿈치–손목 (팔꿈치 각도). 팔 폄 → 굽힘 → 다시 폄 = 1회</li>
-      <li><b>데드리프트(컨벤셔널)</b>: 어깨–엉덩이–무릎 (엉덩이 각도). 바닥 자세 → 일어섬 → 다시 바닥 자세 = 1회. 팔은 계속 펴 있어서 팔꿈치 대신 엉덩이 각도를 써요.</li>
-      <li>시작 자세로 돌아오기 전에는 다시 세지 않아서 같은 동작을 두 번 세지 않아요. 한 순간만 튀는 각도는 무시하고(최근 5개 중간값), 2번 연속 기준을 넘을 때만 자세가 바뀐 걸로 봐요.</li>
-      <li>기준 각도는 「기준 각도」에서 바꿀 수 있어요. 종목마다 따로 이 휴대폰에 기억해요.</li>
-      <li>관절이 잘 안 보이는 순간은 세지 않아요. 랙·원판에 가리면 「정밀하게」가 더 잘 찾아요. 영상을 뒤로 돌리면 처음부터 다시 세요.</li>
-      <li>영상은 이 휴대폰(브라우저) 안에서만 분석하고 어디로도 보내지 않아요.</li>
-    </ul>
-  </details>
-  <details>
-    <summary>잘 찍는 법</summary>
-    <ul id="filmTips"></ul><ul><li>머리부터 발끝까지 화면에 다 들어오게 해요.</li><li>밝은 곳에서, 몸에 붙는 옷이면 더 정확해요.</li><li>영상을 1초에 12장씩 넘기며 분석해서, 휴대폰이 느리면 영상 길이보다 오래 걸릴 수 있어요.</li></ul>
-  </details>
 </main>
 <script type="module">
 {
@@ -347,7 +408,12 @@ const EX = {
     repsT: "회마다 가장 많이 굽힌 팔꿈치 각도", repsS: "각도가 작을수록 깊게 내린 거예요.",
     film: ["벤치 옆쪽에서, 벤치 높이 정도에 휴대폰을 세워 두고 찍어요.", "원판이 팔꿈치·손목을 가리지 않게, 머리 쪽 대각선보다 바로 옆이 좋아요."] },
 };
-let EXK = "squat", TH = { hi: 160, lo: 100 };
+const GUIDE = {
+  squat: ["휴대폰을 허리 높이에 고정해요 (거치대·물병에 기대기)", "몸 바로 옆쪽에서 찍어요", "머리부터 발끝, 바벨까지 다 나오게", "한 세트 2~10회"],
+  bench: ["휴대폰을 벤치 높이에 고정해요", "벤치 바로 옆쪽에서 찍어요", "머리·어깨·팔꿈치·손목·바가 다 나오게", "한 세트 2~10회"],
+  dead: ["휴대폰을 엉덩이 높이에 고정해요", "몸 바로 옆쪽에서 찍어요", "머리부터 발끝, 바벨까지 다 나오게", "한 세트 2~10회"],
+  pullup: ["휴대폰을 가슴 높이에 멀찍이 세워 둬요", "몸 옆쪽이나 앞쪽에서 찍어요", "바·손부터 발끝까지 다 나오게", "한 세트 2~10회"] };
+let EXK = "squat", TH = { hi: 160, lo: 100 }, THSRC = "기본";
 // 내 편한 범위: v = 목표 각도. 아픈 곳이 있을 때(pain) 기본값은 덜 깊게. 진단이 아니라 회원이 정한 기준이에요
 const GOALD = {
   squat: { a: 50, b: 100, pa: 90, pb: 125, part: "무릎", j: "무릎", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 앉기", what: "반복마다 가장 깊이 앉은 순간의 무릎 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 무릎이 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 앉게 정하세요." },
@@ -390,7 +456,7 @@ async function load() {
     catch (e2) { lm = null; return setStatus("err", "자세 인식 모델을 불러오지 못했어요. (" + (e2.message || e2) + ")", true); }
   }
   if (want !== MODEL) return;
-  lastTs = 0; setStatus("ok", "준비됐어요 · " + (want === "heavy" ? "정밀 모델 · " : "") + (mode === "GPU" ? "그래픽(GPU)" : "CPU") + "로 분석해요");
+  lastTs = 0; if (pendingRun) setTimeout(startWhenReady, 0); setStatus("ok", "준비됐어요 · " + (want === "heavy" ? "정밀 모델 · " : "") + (mode === "GPU" ? "그래픽(GPU)" : "CPU") + "로 분석해요");
   sync();
 }
 
@@ -404,7 +470,7 @@ function vidFail(why) {
   clearTimeout(openTimer); stopRun(); reset(); lastT = -1;
   if (url) { URL.revokeObjectURL(url); url = ""; }
   try { vid.removeAttribute("src"); vid.load(); } catch (e) {}
-  $("wrap").hidden = true; $("empty").hidden = true; $("verr").hidden = false; $("verrWhy").textContent = why;
+  $("wrap").hidden = true; $("empty").hidden = true; $("verr").hidden = false; $("verrWhy").textContent = why; pendingRun = false; show("sGuide");
   $("play").textContent = "▶ 분석 시작"; $("msg").textContent = ""; $("file").value = ""; $("pickL").firstChild.textContent = "영상 고르기";
   sync();
 }
@@ -416,7 +482,7 @@ $("file").onchange = e => {
     if (!f.size) return vidFail("파일이 비어 있어요(0바이트). 영상을 다시 저장하거나 다른 영상을 골라 주세요.");
     if (!/^video\//.test(f.type) && !VIDEXT.test(f.name)) return vidFail("고른 파일은 영상이 아니에요 (" + f.name + " · 종류: " + ty + "). 사진이나 문서가 아닌 동영상을 골라 주세요.");
     if (mb > 1024) return vidFail("영상이 너무 커요 (" + Math.round(mb) + "MB). 휴대폰 사진 앱에서 운동하는 부분만 잘라서 1GB 이하로 만든 뒤 골라 주세요.");
-    $("verr").hidden = true;
+    $("verr").hidden = true; $("ovBot").hidden = true;
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(f); vid.src = url; $("wrap").hidden = false; $("empty").hidden = true;
     stopRun(); reset(); lastT = -1; $("play").textContent = "▶ 분석 시작";
@@ -434,7 +500,9 @@ vid.onloadedmetadata = () => {
   if (!vid.videoWidth || !vid.videoHeight) return vidFail("소리만 있고 화면이 없는 파일이에요. 카메라로 찍은 영상을 골라 주세요.");
   if (!(vid.duration > 0.3)) return vidFail("영상 길이를 읽을 수 없어요. 너무 짧거나 저장이 덜 된 파일일 수 있어요.");
   cv.width = vid.videoWidth; cv.height = vid.videoHeight; draw(null);
-  $("msg").textContent = "영상을 불러왔어요 (" + Math.round(vid.duration) + "초). 「분석 시작」을 눌러 주세요.";
+  $("msg").textContent = "";
+  $("empty").hidden = true; show("sAna"); $("ana").hidden = false; $("anaT").textContent = "분석 중이에요"; $("anaS").textContent = lm ? "몸 33개 점을 따라가는 중… 0%" : "자세 인식 모델을 준비하는 중이에요…";
+  startWhenReady();
 };
 vid.onerror = () => {
   if (!url) return; // 지운 영상의 오류는 무시
@@ -448,6 +516,7 @@ window.addEventListener("unhandledrejection", e => { $("msg").textContent = "문
 
 function reset() {
   frames = []; extT = 0; $("chips").hidden = true; $("tag").hidden = true; $("ana").hidden = true; viewing = false;
+  TH = { hi: EX[EXK].hi, lo: EX[EXK].lo }; THSRC = "기본"; if (typeof showTh === "function") showTh();
   count = 0; state = "wait"; ext = null; sm = null; lastRepT = -9; reps = []; lastT = -1; buf = []; downN = 0; seen = 0; hidden = 0;
   $("cnt").textContent = "0"; $("ang").textContent = "–"; $("pos").textContent = "–"; $("dir").textContent = " "; smHist = []; lastDir = ""; $("jvis").innerHTML = "<li>영상을 분석하면 여기에 나와요.</li>"; for (const x of $("cntSteps").children) x.classList.remove("on"); $("side").innerHTML = "&nbsp;"; showReps();
 }
@@ -462,6 +531,7 @@ async function run() {
   let t = lastT < 0 ? 0 : lastT + 1 / FPS;
   if (t >= vid.duration - 0.01) { reset(); $("ana").hidden = false; t = 0; }
   if (t === 0) { // 처음부터: 앞 분석의 추적 기억을 지우려고 모델을 새로 시작해요
+    if (frames.length) { reset(); $("ana").hidden = false; }
     $("play").textContent = "준비 중…";
     try { const fresh = await make(V, mode, MODEL); lm.close(); lm = fresh; lastTs = 0; } catch (e) {}
     // 하체 운동: 다리를 놓친 순간만 한 장씩 새로 찾는 도우미 (추적이 엉뚱한 곳에 붙어 있지 않게)
@@ -483,13 +553,17 @@ async function run() {
 function stopRun() { running = false; $("pickL").style.pointerEvents = ""; }
 $("play").onclick = () => { if (running) stopRun(); else run(); };
 function finished() {
+  setTimeout(renderResult, 0);
+  const T = autoTh();
+  if (T) { TH = T; THSRC = "자동"; reps = recount(T); count = reps.length; $("cnt").textContent = count; showReps(); }
+  showTh();
   setTimeout(() => planAfter(EXK, count), 0);
   $("play").textContent = "▶ 다시 분석";
   $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 평균 " + avgScore() + "점 · 영상을 눌러 다시 볼 수 있어요";
   showChips(); vid.currentTime = 0; viewing = true;
   const hid = seen ? hidden / seen : 0;
   const E = EX[EXK], J = JOINT[E.j];
-  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (count ? " 내 설정(" + rng().join("°~") + "°) 점수는 평균 " + avgScore() + "점이에요." : "") + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
+  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (count ? " 점수는 평균 " + avgScore() + "점이에요." : "") + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
 };
 $("again").onclick = async () => { stopRun(); await new Promise(r => setTimeout(r, 80)); lastT = -1; $("msg").textContent = "처음부터 다시 세요."; run(); };
 
@@ -539,7 +613,7 @@ function step(ft) {
 }
 
 // 반대 자세로 보는 각도: 기준 각도에서, 내 편한 범위가 얕으면 그 근처까지만 가도 돼요
-function turnAt() { return EX[EXK].start === "hi" ? Math.min(TH.hi - 20, Math.max(TH.lo, GOAL.b + 10)) : Math.max(TH.lo + 20, Math.min(TH.hi, GOAL.b - 10)); }
+function turnAt() { if (THSRC === "자동") return EX[EXK].start === "hi" ? TH.lo : TH.hi; return EX[EXK].start === "hi" ? Math.min(TH.hi - 20, Math.max(TH.lo, GOAL.b + 10)) : Math.max(TH.lo + 20, Math.min(TH.hi, GOAL.b - 10)); }
 function showRule() {
   const E = EX[EXK], hs = E.start === "hi", s0 = hs ? TH.hi : TH.lo, tt = turnAt(), sN = hs ? E.hiN : E.loN, tN = hs ? E.loN : E.hiN, ge = hs ? "이상" : "이하", le = hs ? "이하" : "이상";
   $("cntRule").textContent = "1회 = " + s0 + "° " + ge + "(" + sN + ") → " + tt + "° " + le + "(" + tN + ") → 다시 " + s0 + "° " + ge + "(" + sN + ")" + (tt !== (hs ? TH.lo : TH.hi) ? " · 반대 자세 숫자는 내 편한 범위에 맞춘 값이에요" : "");
@@ -581,13 +655,15 @@ function count1(a) {
 }
 const rng = () => [Math.min(GOAL.a, GOAL.b), Math.max(GOAL.a, GOAL.b)];
 // 내 설정 점수(100점 만점): 내가 정한 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 진단이 아니에요
-const score = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(), out = v < lo ? lo - v : v > hi ? v - hi : 0; return Math.max(0, Math.round(100 - out * 3)); };
+const score = r => { if (r.chk) { const c = r.chk; return Math.max(0, 100 - Math.min(40, c.short * 2) - (c.heel ? 15 : 0) - (c.knee ? 10 : 0) - (c.fast ? 10 : 0)); }
+  return scoreDepth(r); };
+const scoreDepth = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(), out = v < lo ? lo - v : v > hi ? v - hi : 0; return Math.max(0, Math.round(100 - out * 3)); };
 const avgScore = () => reps.length ? Math.round(reps.reduce((t, x) => t + score(x), 0) / reps.length) : 0;
 const meets = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(); return v >= lo && v <= hi; };
 const goodTxt = r => { const v = Math.round(r.raw ?? r.a), hiStart = EX[EXK].start === "hi";
-  if (meets(r)) return "✓ 내 설정 충족 (" + rng().join("°~") + "°)";
+  if (meets(r)) return "✓ 목표 범위 안 (" + rng().join("°~") + "°)";
   const beyond = hiStart ? v < GOAL.a : v > GOAL.a; // 정한 것보다 더 깊이(더 많이) 감
-  return beyond ? "내 설정보다 " + Math.abs(v - GOAL.a) + "° 더 " + (hiStart ? "깊었어요" : "폈어요") : "내 설정까지 " + Math.abs(v - GOAL.b) + "° 남았어요"; };
+  return beyond ? "목표 범위보다 " + Math.abs(v - GOAL.a) + "° 더 " + (hiStart ? "깊었어요" : "폈어요") : "목표 범위까지 " + Math.abs(v - GOAL.b) + "° 남았어요"; };
 function showGood() { $("goodN").textContent = reps.length ? "회 · 평균 " + avgScore() + "점" : "회"; }
 function showReps() {
   const el = $("reps"), hiStart = EX[EXK].start === "hi";
@@ -628,47 +704,131 @@ $("pain").onclick = () => {
 };
 
 // ---------- 종목·기준 각도
-$("exs").innerHTML = Object.entries(EX).map(([k, e]) => `<button type="button" data-ex="${k}" aria-pressed="${k === EXK}">${e.n.replace(" (", "<br><small style=\"font-size:13px;font-weight:400\">(").replace(")", ")</small>")}</button>`).join("");
+const CARD = { squat: ["바벨 스쿼트", "백스쿼트", 0], bench: ["벤치프레스", "바벨 벤치", 1], dead: ["데드리프트", "컨벤셔널", 1], pullup: ["풀업", "턱걸이", 1] };
+$("exs").innerHTML = Object.entries(CARD).map(([k, c]) => `<button type="button" data-ex="${k}" aria-pressed="false">${c[0]}${c[2] ? '<span class="beta">베타</span>' : ""}<small>${c[1]}</small></button>`).join("");
 function setEx(k, keepCount) {
   if (EX[k].j !== "elbow" && MODEL !== "heavy") { if (lm) pickModel("heavy"); else { MODEL = "heavy"; $("mLite").setAttribute("aria-pressed", false); $("mHeavy").setAttribute("aria-pressed", true); } }
   $("mHint").textContent = EX[k].j !== "elbow" ? "하체 운동은 다리가 바벨·랙에 가려지기 쉬워서 정밀하게로 분석해요. 빠르게는 다리 점을 자주 놓쳐요." : "";
-  EXK = k; const E = EX[k], J = JOINT[E.j], saved = store.get("trio-pose-th-" + k);
-  TH = saved && saved.hi > saved.lo ? { hi: saved.hi, lo: saved.lo } : { hi: E.hi, lo: E.lo };
+  EXK = k; const E = EX[k], J = JOINT[E.j];
+  TH = { hi: E.hi, lo: E.lo }; THSRC = "기본";
   document.querySelectorAll("[data-ex]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ex === k));
   $("exName").textContent = E.n.replace(/ \(.*\)/, ""); $("angName").textContent = "지금 " + J.n + " 각도";
   $("thHelp").textContent = E.help; $("thHiL").textContent = E.hiL; $("thLoL").textContent = E.loL;
-  $("thHi").value = TH.hi; $("thLo").value = TH.lo; $("thErr").textContent = "";
+  showTh();
   const gs = store.get("trio-pose-goal-" + k), gd = GOALD[k];
-  GOAL = gs && +gs.a && +gs.b ? { a: +gs.a, b: +gs.b, pain: !!gs.pain } : { a: gd.a, b: gd.b, pain: false };
+  GOAL = { a: gd.a, b: gd.b, pain: false }; // 회원이 바꾸지 않아요 (화면에서 숨김)
   showGoal();
-  $("repsT").textContent = "회마다 내 설정 점수 (100점 만점)"; $("repsS").textContent = "내가 정한 편한 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 자세가 맞는지 판단하거나 진단하는 점수가 아니에요. 영상에서 잰 각도도 함께 남겨 둬요.";
-  $("filmTips").innerHTML = E.film.map(x => "<li>" + x + "</li>").join("");
+  $("repsT").textContent = "회마다 점수 (100점 만점)"; $("repsS").textContent = "가장 깊은 순간의 각도가 목표 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 참고용 점수이며 진단이 아니에요.";
+  $("filmTips").innerHTML = GUIDE[k].map(x => "<li>" + x + "</li>").join("");
+  $("gName").textContent = CARD[k][0]; $("ovEx").textContent = CARD[k][0];
   $("emptyS").textContent = E.film[0];
   if (!keepCount) { stopRun(); reset(); $("play").textContent = "▶ 분석 시작"; $("msg").textContent = vid.src ? E.n + "(으)로 바꿨어요. 「분석 시작」을 누르면 처음부터 세요." : ""; }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ex]"); if (b) { setEx(b.dataset.ex); store.set("trio-pose-ex", b.dataset.ex); } });
-function applyTh(hi, lo) {
-  hi = Math.round(+hi); lo = Math.round(+lo);
-  if (!(hi >= 30 && hi <= 180 && lo >= 20 && lo <= 175)) { $("thErr").textContent = "각도는 20°~180° 사이로 적어 주세요."; return; }
-  if (hi - lo < 20) { $("thErr").textContent = "큰 기준이 작은 기준보다 20° 이상 커야 같은 동작을 두 번 세지 않아요."; return; }
-  TH = { hi, lo }; $("thHi").value = hi; $("thLo").value = lo; $("thErr").textContent = ""; showRule();
-  store.set("trio-pose-th-" + EXK, TH);
+function showTh() {
+  $("thHiV").textContent = TH.hi; $("thLoV").textContent = TH.lo;
+  $("thSrc").textContent = THSRC === "자동" ? "이 영상의 움직임에 맞춰 앱이 자동으로 정한 값이에요." : "기본값이에요. 영상을 분석하면 그 영상의 움직임에 맞춰 앱이 자동으로 다시 정해요.";
+  if (typeof showRule === "function") showRule();
 }
-$("thHi").onchange = () => applyTh($("thHi").value, TH.lo);
-$("thLo").onchange = () => applyTh(TH.hi, $("thLo").value);
-document.addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return; const v = +b.dataset.v; b.dataset.d === "hi" ? applyTh(TH.hi + v, TH.lo) : applyTh(TH.hi, TH.lo + v); });
-$("thReset").onclick = () => { const E = EX[EXK]; applyTh(E.hi, E.lo); };
+// 영상에서 잰 각도 분포로 기준 각도 정하기: 가장 편 쪽(상위 5%)과 가장 굽힌 쪽(하위 5%) 사이에서 75%·40% 지점
+function autoTh() {
+  const A = frames.filter(f => f.a != null && !f.lost).map(f => f.a).sort((x, y) => x - y);
+  if (A.length < 12) return null;
+  const q = p => A[Math.floor(p * (A.length - 1))], top = q(0.95), bot = q(0.05), R = top - bot;
+  if (R < 35) return null;
+  return { hi: Math.round(bot + 0.75 * R), lo: Math.round(bot + 0.4 * R) };
+}
+// 정한 기준으로 처음부터 다시 세기 (같은 규칙: 시작 자세 → 반대 자세 2장 연속 → 다시 시작 자세 = 1회)
+function recount(T) {
+  const hs = EX[EXK].start === "hi"; let st = "wait", dn = 0, ex = null, exT = 0, last = -9, s0 = null, t0 = null; const out = [];
+  for (const f of frames) {
+    if (f.a == null || f.lost) continue;
+    const a = f.a, t = f.t, inS = hs ? a >= T.hi : a <= T.lo, inT = hs ? a <= T.lo : a >= T.hi;
+    if (st === "wait") { if (inS) { st = "start"; s0 = t; } }
+    else if (st === "start") { if (inS) s0 = t; if (inT) { if (++dn >= 2) { st = "turn"; ex = a; exT = t; t0 = s0; } } else dn = 0; }
+    else { if (hs ? a < ex : a > ex) { ex = a; exT = t; } if (inS && t - last >= MINGAP) { out.push({ n: out.length + 1, a: Math.round(ex), raw: ex, t, at: exT, t0 }); last = t; st = "start"; s0 = t; dn = 0; ex = null; } }
+    f.st = st; f.ext = ex;
+  }
+  return out;
+}
+
 setEx(EX[store.get("trio-pose-ex")] ? store.get("trio-pose-ex") : "squat", true);
+
+// ---------- 화면 이동: 홈 → 찍는 법 → 분석 중 → 결과
+let pendingRun = false;
+function show(id) {
+  for (const sc of document.querySelectorAll(".scr")) sc.hidden = sc.id !== id;
+  if (id === "sAna") $("anaSlot").appendChild($("stage"));
+  if (id === "sRes") $("resSlot").appendChild($("stage"));
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const ex = e.target.closest("#exs [data-ex]"); if (ex) { show("sGuide"); return; }
+  const g = e.target.closest("[data-go]"); if (g) { stopRun(); vid.pause(); pendingRun = false; show(g.dataset.go); }
+});
+$("goLog").onclick = () => show("sLog");
+$("cancel").onclick = () => { stopRun(); pendingRun = false; vid.pause(); show("sGuide"); };
+$("newVid").onclick = () => { vid.pause(); show("sGuide"); };
+$("replayBtn").onclick = () => { vid.currentTime = 0; vid.play().catch(() => {}); };
+$("scoreGrid").addEventListener("click", e => { const b = e.target.closest("[data-sg]"); if (b) { const c = document.querySelector('#chips [data-rep="' + b.dataset.sg + '"]'); if (c) { c.click(); $("stage").scrollIntoView({ behavior: "smooth" }); } } });
+function startWhenReady() { if (lm && vid.readyState >= 1 && !running) { pendingRun = false; lastT = -1; run(); } else pendingRun = true; }
+
+// ---------- 회마다 체크: 깊이(가동 범위) · 뒤꿈치 · 무릎 · 내려가는 속도 (참고용, 진단 아님)
+const med = a => { const v = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+const nearF = t => frames.filter(f => f.p && !f.lost && Math.abs(f.t - t) <= 0.25);
+const CUE = {
+  short: { squat: ["편한 범위에서 조금 더 깊이 앉아 보세요", "앉는 깊이"], bench: ["바를 가슴 가까이까지 내려 보세요", "내리는 깊이"], pullup: ["턱이 바 가까이 오게 당겨 보세요", "당기는 높이"], dead: ["끝에서 엉덩이를 끝까지 펴 보세요", "일어선 자세"] },
+  heel: { all: ["체중을 발 뒤꿈치 쪽에 두세요", "뒤꿈치 뜸"] },
+  knee: { all: ["엉덩이를 뒤로 빼면서 앉아요", "무릎 앞 나감"] },
+  fast: { squat: ["2초 세면서 천천히 내려가요", "내려가는 시간"], bench: ["2초 세면서 천천히 내려요", "내리는 시간"], pullup: ["2초 세면서 천천히 내려와요", "내려오는 시간"], dead: ["바를 천천히 내려놓아요", "내려놓는 시간"] } };
+const cueOf = k => (CUE[k][EXK] || CUE[k].all);
+const ORDER = ["heel", "knee", "short", "fast"];
+function repChecks(rp) {
+  const W = cv.width || 1, H = cv.height || 1, hs = EX[EXK].start === "hi", v = Math.round(rp.raw ?? rp.a), o = {};
+  o.short = (hs ? v - GOAL.b : GOAL.b - v) >= 5 ? Math.round(hs ? v - GOAL.b : GOAL.b - v) : 0;
+  const ecc = (EXK === "squat" || EXK === "bench") ? rp.at - (rp.t0 ?? rp.at) : rp.t - rp.at;
+  o.fast = rp.t0 != null && ecc < 0.8;
+  if (legEx()) {
+    const S = f => f.side ? { k: 26, a: 28, h: 30, toe: 32 } : { k: 25, a: 27, h: 29, toe: 31 };
+    const shin = f => { const q = S(f); return Math.hypot((f.p[q.k].x - f.p[q.a].x) * W, (f.p[q.k].y - f.p[q.a].y) * H) || 1; };
+    const lift = f => { const q = S(f); return (f.p[q.toe].y - f.p[q.h].y) * H / shin(f); };
+    const b0 = med(nearF(rp.t0 ?? rp.at).map(lift)), b1 = med(nearF(rp.at).map(lift));
+    o.heel = b0 != null && b1 != null && b1 - b0 > 0.18;
+    if (EXK === "squat") { const kn = f => { const q = S(f), dir = Math.sign(f.p[q.toe].x - f.p[q.h].x) || 1; return (f.p[q.k].x - f.p[q.toe].x) * dir * W / shin(f); }; const k = med(nearF(rp.at).map(kn)); o.knee = k != null && k > 0.35; }
+  }
+  return o;
+}
+function renderResult() {
+  reps.forEach(x => { x.chk = repChecks(x); });
+  const n = reps.length;
+  $("scoreGrid").innerHTML = n ? `<button type="button" class="avg" tabindex="-1"><b>${avgScore()}</b><small>평균</small></button>` + reps.map((x, i) => `<button type="button" data-sg="${i}"><b>${score(x)}</b><small>${x.n}회차</small></button>`).join("")
+    : '<p class="hint" style="grid-column:1/-1">반복을 찾지 못했어요. 몸 전체가 옆에서 보이게 다시 찍어 주세요.</p>';
+  const cnt = {}; reps.forEach(x => ORDER.forEach(k => { if (x.chk[k]) cnt[k] = (cnt[k] || 0) + 1; }));
+  const top = ORDER.filter(k => cnt[k]).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3);
+  $("cues").innerHTML = !n ? "" : top.length ? top.map(k => `<li><div><b>${cueOf(k)[0]}</b><small>${cueOf(k)[1]} · ${cnt[k]}/${n}회에서 걸림</small></div></li>`).join("")
+    : '<li class="good"><div><b>좋아요! 크게 고칠 점이 보이지 않았어요</b><small>지금처럼 일정하게 해 보세요</small></div></li>';
+  for (const id of ["msg", "anaS", "goodN"]) $(id).textContent = $(id).textContent.replace(/평균 \d+점/, "평균 " + avgScore() + "점");
+  showChips(); show("sRes");
+  if (n) setTimeout(() => { const c = document.querySelector('#chips [data-rep="0"]'); if (c) c.click(); }, 50);
+}
+function ovUpdate(t) {
+  if (!viewing || !reps.length) { $("ovBot").hidden = true; return; }
+  let rp = reps.find(x => t >= (x.t0 ?? x.at) - 0.2 && t <= x.t + 0.2) || [...reps].reverse().find(x => x.t <= t) || reps[0];
+  const k = ORDER.find(k => rp.chk && rp.chk[k]);
+  $("ovRep").textContent = rp.n + "회차 " + score(rp) + "점"; $("ovCue").textContent = k ? cueOf(k)[0] : "좋아요";
+  $("ovBot").hidden = false;
+  document.querySelectorAll("#chips [data-rep]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.rep === rp.n - 1));
+}
 
 function frameAt(t) { if (!frames.length) return null; let lo = 0, hi = frames.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m].t <= t + 1e-3) lo = m; else hi = m - 1; } return frames[lo]; }
 function drawAt(t) {
   const fr = frameAt(t); if (!fr || !fr.p) { draw(null); return; }
   const J = JOINT[EX[EXK].j], ids = fr.side ? J.R : J.L;
-  draw(fr.p, ids.map(i => fr.p[i]), fr.a, fr.side, fr.lost); showDbg(fr);
+  draw(fr.p, ids.map(i => fr.p[i]), fr.a, fr.side, fr.lost); showDbg(fr); ovUpdate(t);
 }
 function showChips() {
   const el = $("chips");
-  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${r.n}회 · ${score(r)}점</button>`).join("");
+  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${r.n}회 ${score(r)}</button>`).join("");
   el.hidden = !reps.length;
 }
 $("chips").addEventListener("click", async e => {
@@ -684,7 +844,7 @@ vid.addEventListener("play", () => { $("tag").hidden = true; replay(); });
 vid.addEventListener("seeked", () => { if (viewing && !running) drawAt(vid.currentTime); });
 $("wrap").addEventListener("click", () => { if (!viewing || running) return; if (vid.paused) { if (vid.ended || vid.currentTime >= vid.duration - 0.05) vid.currentTime = 0; vid.play().catch(() => {}); } else vid.pause(); });
 const CONN = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[15,17],[15,19],[15,21],[17,19],[16,18],[16,20],[16,22],[18,20],[9,10],[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8]];
-const LIME = "#c8f03c";
+const LIME = "#ffc72c";
 function pill(x0, y0, tx, f, big) {
   ctx.font = `900 ${f}px "Noto Sans KR",sans-serif`;
   const W = cv.width, w = ctx.measureText(tx).width + f * .8, x = Math.max(2, Math.min(W - w - 2, x0)), y = y0;
