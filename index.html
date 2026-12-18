@@ -2082,7 +2082,7 @@ function homeHtml(cur) {
 // 머신 위치·사용법: 오늘 루틴의 기구 → 부위별 모든 기구
 function machineRow(e) {
   return `<div class="mrow">${e.img ? `<img class="exThumb" src="${esc(imgSrc(e))}" alt="${esc(e.n)} 사진" loading="lazy" onerror="this.remove()">` : `<span class="exThumb mnone">🏋️</span>`}
-    <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}${ub && !pg.adv ? `<div class="uline">무게 단위 ${ub}<span class="hint"> 파운드(lb)로 된 기구만 바꿔요</span></div>` : ""}</details>
+    <div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>
     <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div>
     ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
@@ -2498,7 +2498,7 @@ function rowsHtml(s, cells, editable) {
     const [defS, defR] = presDef(e);
     const opt =(L, v) => L.map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
     const setSel = !c.core && pg.adv ? ` <label class="setsel">세트 <select data-s="${s.idx}" data-e="${e.id}" data-k="s" ${editable ? "" : "disabled"} aria-label="${esc(e.n)} 세트 수">${opt([1, 2, 3, 4, 5, 6, 7, 8], myS || defS)}</select></label>` : "";
-    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${pg.adv ? ub : ""}${pinHtml(e)}</div>${rb}</div></div>`;
+    const name = `<div class="exname">${sb ? `<div class="exleft">${thumbHtml(e)}${sb}</div>` : thumbHtml(e)}<div style="min-width:0"><details><summary>${noHtml(e)}${esc(e.n)}${e.vid ? ` <span class="vbadge">▶영상</span>` : ""}</summary>${howto(e)}${ub && !pg.adv ? `<div class="uline">무게 단위 ${ub}<span class="hint"> 파운드(lb)로 된 기구만 바꿔요</span></div>` : ""}</details>${e.swapFrom ? `<div class="swapnote">오늘만 · ${esc(e.swapFromName)} 대신</div>` : ""}<div class="ps">${esc(pres)}${setSel}${pg.adv ? ub : ""}${pinHtml(e)}</div>${rb}</div></div>`;
     if (c.core) {
       const d = R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d;
       return `<div class="exrow"><div>${name}</div><span class="hint">맨몸</span>
