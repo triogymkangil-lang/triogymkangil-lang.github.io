@@ -2086,6 +2086,12 @@ function machineRow(e) {
     <div class="ps">${esc(e.part || "")}${pinHtml(e)}</div>
     ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
+// 오늘 루틴 기구를 배치도에서 한 번에 깜박이게 (2026-12-18 원장님 요청, 원장님 일지에서 먼저. 모두에게 열 때: const todayMapOn = () => PREVIEW;)
+const todayMapOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+function todayMapBtn(list) {
+  const spots = [...new Set(list.map(spotOf).join(",").split(",").filter(Boolean))];
+  return todayMapOn() && spots.length ? `<button type="button" class="btn" data-map="today:${esc(spots.join(","))}" data-mapname="오늘 내 루틴 기구" style="width:100%;margin:6px 0 4px">📍 오늘 기구 위치 한 번에 보기 <span style="font-weight:400">(${list.length}개)</span></button>` : "";
+}
 function machineHtml(cur) {
   const today_ = cur && !doneToday() ? cur.ex.filter(e => !e.core) : [];
   CAT = CAT || TRIO_PROGRAM.catalog();
@@ -2093,7 +2099,7 @@ function machineHtml(cur) {
       <p class="hint" style="margin:4px 0 8px">어느 자리에 어떤 기구가 있는지 한눈에 볼 수 있어요.</p>
       <button type="button" class="btn" data-map="" style="width:100%">배치도 크게 보기</button></section>
     ${today_.length ? `<section class="panel"><h2 style="margin:0">오늘 내 루틴 기구 <span class="hint" style="font-weight:400">${cur.idx}회차 ${esc(cur.title)}</span></h2>
-      <p class="hint" style="margin:4px 0 4px">기구마다 사용법과 영상이 있어요. 📍 위치를 누르면 배치도에서 자리를 보여 줘요.</p>${today_.map(machineRow).join("")}</section>` : ""}
+      <p class="hint" style="margin:4px 0 4px">기구마다 사용법과 영상이 있어요. 📍 위치를 누르면 배치도에서 자리를 보여 줘요.</p>${todayMapBtn(today_)}${today_.map(machineRow).join("")}</section>` : ""}
     <section class="panel"><h2 style="margin:0">부위별 모든 기구</h2><p class="hint" style="margin:4px 0 4px">트리오짐에 있는 기구를 부위별로 모았어요.</p>
       ${CAT.filter(c => c.items.length).map(c => `<details class="fold mcat"><summary>${esc(c.t)} <span class="hint">${c.items.length}개</span></summary>${c.items.map(machineRow).join("")}</details>`).join("")}</section>`;
 }
