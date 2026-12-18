@@ -422,11 +422,11 @@ const GUIDE = {
 let EXK = "squat", TH = { hi: 160, lo: 100 }, THSRC = "기본";
 // 내 편한 범위: v = 목표 각도. 아픈 곳이 있을 때(pain) 기본값은 덜 깊게. 진단이 아니라 회원이 정한 기준이에요
 const GOALD = {
-  ohp: { a: 180, b: 160, pa: 180, pb: 145, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 팔꿈치 각도가 두 숫자 사이인지 봐요." },
-  squat: { a: 50, b: 100, pa: 90, pb: 125, part: "무릎", j: "무릎", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 앉기", what: "반복마다 가장 깊이 앉은 순간의 무릎 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 무릎이 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 앉게 정하세요." },
-  pullup: { a: 40, b: 80, pa: 60, pb: 110, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 굽혀도 되는 각도", bL: "적어도 이 각도까지는 당기기", what: "반복마다 가장 많이 굽힌 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「가장 많이 굽혀도 되는 각도」를 올려서 덜 굽히게 정하세요." },
-  dead: { a: 180, b: 165, pa: 180, pb: 155, part: "허리·무릎", j: "고관절", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 고관절 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「적어도 이 각도까지는 펴기」를 내려서 덜 펴도 되게 정하세요." },
-  bench: { a: 60, b: 95, pa: 85, pb: 120, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 내리기", what: "반복마다 가장 깊이 내린 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 어깨가 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 내리게 정하세요." } };
+  ohp: { a: 180, b: 168, pa: 180, pb: 145, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 팔꿈치 각도가 두 숫자 사이인지 봐요." },
+  squat: { a: 40, b: 90, pa: 90, pb: 125, part: "무릎", j: "무릎", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 앉기", what: "반복마다 가장 깊이 앉은 순간의 무릎 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 무릎이 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 앉게 정하세요." },
+  pullup: { a: 30, b: 70, pa: 60, pb: 110, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 굽혀도 되는 각도", bL: "적어도 이 각도까지는 당기기", what: "반복마다 가장 많이 굽힌 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「가장 많이 굽혀도 되는 각도」를 올려서 덜 굽히게 정하세요." },
+  dead: { a: 185, b: 170, pa: 180, pb: 155, part: "허리·무릎", j: "고관절", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 고관절 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「적어도 이 각도까지는 펴기」를 내려서 덜 펴도 되게 정하세요." },
+  bench: { a: 50, b: 85, pa: 85, pb: 120, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 내리기", what: "반복마다 가장 깊이 내린 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 어깨가 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 내리게 정하세요." } };
 let GOAL = { a: 50, b: 100, pain: false };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
@@ -662,7 +662,7 @@ function count1(a) {
 }
 const rng = () => [Math.min(GOAL.a, GOAL.b), Math.max(GOAL.a, GOAL.b)];
 // 내 설정 점수(100점 만점): 내가 정한 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 진단이 아니에요
-const score = r => { if (r.chk) { const c = r.chk; return Math.max(0, 100 - Math.min(40, c.short * 2) - (c.heel ? 15 : 0) - (c.knee ? 10 : 0) - (c.fast ? 10 : 0)); }
+const score = r => { if (r.chk && r.chk.pen) return Math.max(0, 100 - Object.values(r.chk.pen).reduce((t, x) => t + x, 0));
   return scoreDepth(r); };
 const scoreDepth = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(), out = v < lo ? lo - v : v > hi ? v - hi : 0; return Math.max(0, Math.round(100 - out * 3)); };
 const avgScore = () => reps.length ? Math.round(reps.reduce((t, x) => t + score(x), 0) / reps.length) : 0;
@@ -785,24 +785,47 @@ const med = a => { const v = a.filter(x => x != null && isFinite(x)).sort((x, y)
 const nearF = t => frames.filter(f => f.p && !f.lost && Math.abs(f.t - t) <= 0.25);
 const CUE = {
   short: { ohp: ["머리 위로 팔을 끝까지 펴 올려 보세요", "밀어 올린 높이"], squat: ["편한 범위에서 조금 더 깊이 앉아 보세요", "앉는 깊이"], bench: ["바를 가슴 가까이까지 내려 보세요", "내리는 깊이"], pullup: ["턱이 바 가까이 오게 당겨 보세요", "당기는 높이"], dead: ["끝에서 엉덩이를 끝까지 펴 보세요", "일어선 자세"] },
+  lean: { squat: ["가슴을 세우고 앉아요", "상체 숙임"], all: ["가슴을 세우고 등을 곧게 펴요", "상체 숙임"] },
+  hipup: { all: ["엉덩이와 가슴이 같이 올라오게 일어나요", "엉덩이 먼저 뜸"] },
+  rom0: { bench: ["위에서 팔을 끝까지 펴요", "끝까지 밀기"], pullup: ["아래에서 팔을 끝까지 펴고 시작해요", "끝까지 내려오기"], ohp: ["바를 어깨 높이까지 내려요", "어깨까지 내리기"], all: ["시작 자세로 끝까지 돌아와요", "시작 자세"] },
   heel: { all: ["체중을 발 뒤꿈치 쪽에 두세요", "뒤꿈치 뜸"] },
   knee: { all: ["엉덩이를 뒤로 빼면서 앉아요", "무릎 앞 나감"] },
   fast: { ohp: ["2초 세면서 천천히 어깨로 내려요", "내리는 시간"], squat: ["2초 세면서 천천히 내려가요", "내려가는 시간"], bench: ["2초 세면서 천천히 내려요", "내리는 시간"], pullup: ["2초 세면서 천천히 내려와요", "내려오는 시간"], dead: ["바를 천천히 내려놓아요", "내려놓는 시간"] } };
 const cueOf = k => (CUE[k][EXK] || CUE[k].all);
-const ORDER = ["heel", "knee", "short", "fast"];
+const ORDER = ["short", "lean", "heel", "hipup", "knee", "rom0", "fast"];
 function repChecks(rp) {
   const W = cv.width || 1, H = cv.height || 1, hs = EX[EXK].start === "hi", v = Math.round(rp.raw ?? rp.a), o = {};
-  o.short = (hs ? v - GOAL.b : GOAL.b - v) >= 5 ? Math.round(hs ? v - GOAL.b : GOAL.b - v) : 0;
+  o.short = (hs ? v - GOAL.b : GOAL.b - v) >= 3 ? Math.round(hs ? v - GOAL.b : GOAL.b - v) : 0;
   const ecc = (EXK === "squat" || EXK === "bench") ? rp.at - (rp.t0 ?? rp.at) : rp.t - rp.at;
-  o.fast = rp.t0 != null && ecc < 0.8;
+  o.fast = rp.t0 != null && ecc < 1.0; o.m = { v, ecc: +ecc.toFixed(2) };
+  // 시작 자세로 끝까지 갔는지 (벤치·풀업: 팔 다 폄, OHP: 어깨까지 내림)
+  if (!legEx() && rp.t0 != null) { const a0 = nearF(rp.t0).map(f => f.a).filter(x => x != null); if (a0.length) { const top = hs ? Math.max(...a0) : Math.min(...a0); o.rom0 = hs ? top < (EXK === "pullup" ? 145 : 150) : top > 105; } }
   if (legEx()) {
     const S = f => f.side ? { k: 26, a: 28, h: 30, toe: 32 } : { k: 25, a: 27, h: 29, toe: 31 };
     const shin = f => { const q = S(f); return Math.hypot((f.p[q.k].x - f.p[q.a].x) * W, (f.p[q.k].y - f.p[q.a].y) * H) || 1; };
     const lift = f => { const q = S(f); return (f.p[q.toe].y - f.p[q.h].y) * H / shin(f); };
     const b0 = med(nearF(rp.t0 ?? rp.at).map(lift)), b1 = med(nearF(rp.at).map(lift));
-    o.heel = b0 != null && b1 != null && b1 - b0 > 0.18;
-    if (EXK === "squat") { const kn = f => { const q = S(f), dir = Math.sign(f.p[q.toe].x - f.p[q.h].x) || 1; return (f.p[q.k].x - f.p[q.toe].x) * dir * W / shin(f); }; const k = med(nearF(rp.at).map(kn)); o.knee = k != null && k > 0.35; }
+    o.heel = b0 != null && b1 != null && b1 - b0 > 0.14; o.m.heel = b1 - b0;
+    if (EXK === "squat") {
+      // 상체 숙임: 가장 깊은 순간 어깨–엉덩이 선이 세로에서 55° 넘게 누우면
+      const lean = f => { const sh = f.p[f.side ? 12 : 11], hp = f.p[f.side ? 24 : 23]; return Math.atan2(Math.abs(sh.x - hp.x) * W, Math.abs(sh.y - hp.y) * H) * 180 / Math.PI; };
+      const L = med(nearF(rp.at).map(lean)); o.lean = L != null && L > 55; o.m.lean = L;
+      // 엉덩이 먼저 뜸: 올라오는 처음 0.5초에 무릎은 많이 펴지는데 고관절은 거의 안 펴지면
+      const A0 = nearF(rp.at).map(f => chainAngles(f.p, f.side)), A1 = nearF(rp.at + 0.5).map(f => chainAngles(f.p, f.side));
+      if (A0.length && A1.length) { const dk = med(A1.map(x => x[1])) - med(A0.map(x => x[1])), dh = med(A1.map(x => x[0])) - med(A0.map(x => x[0])); o.hipup = dk > 20 && dh < dk * 0.5; o.m.dk = dk; o.m.dh = dh; }
+    }
+    if (EXK === "squat") { const kn = f => { const q = S(f), dir = Math.sign(f.p[q.toe].x - f.p[q.h].x) || 1; return (f.p[q.k].x - f.p[q.toe].x) * dir * W / shin(f); }; const k = med(nearF(rp.at).map(kn)); o.knee = k != null && k > 0.3; o.m.knee = k; }
   }
+  // 단계별 감점: 조금 아쉬우면 조금, 많이 벗어나면 많이 깎아요
+  const m = o.m, P = {};
+  P.short = Math.min(50, o.short * 3);
+  P.fast = rp.t0 == null ? 0 : m.ecc < 1.0 ? 10 : m.ecc < 1.5 ? 4 : 0;
+  if (m.lean != null) P.lean = m.lean > 55 ? 15 : m.lean > 45 ? 8 : 0;
+  if (m.heel != null) P.heel = m.heel > 0.14 ? 15 : m.heel > 0.08 ? 5 : 0;
+  if (m.dk != null && m.dk > 15) { const q = m.dh / m.dk; P.hipup = q < 0.5 ? 10 : q < 0.7 ? 5 : 0; }
+  if (m.knee != null) P.knee = m.knee > 0.3 ? 10 : m.knee > 0.2 ? 5 : 0;
+  P.rom0 = o.rom0 ? 10 : 0;
+  o.pen = P; for (const k in P) o[k] = P[k] > 0;
   return o;
 }
 function renderResult() {
@@ -821,7 +844,7 @@ function renderResult() {
 function ovUpdate(t) {
   if (!viewing || !reps.length) { $("ovBot").hidden = true; return; }
   let rp = reps.find(x => t >= (x.t0 ?? x.at) - 0.2 && t <= x.t + 0.2) || [...reps].reverse().find(x => x.t <= t) || reps[0];
-  const k = ORDER.find(k => rp.chk && rp.chk[k]);
+  const k = rp.chk && rp.chk.pen ? ORDER.filter(k => rp.chk.pen[k] > 0).sort((x, y) => rp.chk.pen[y] - rp.chk.pen[x])[0] : null;
   $("ovRep").textContent = rp.n + "회차 " + score(rp) + "점"; $("ovCue").textContent = k ? cueOf(k)[0] : "좋아요";
   $("ovBot").hidden = false;
   document.querySelectorAll("#chips [data-rep]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.rep === rp.n - 1));
