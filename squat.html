@@ -164,6 +164,7 @@ main{max-width:620px;padding:22px 20px 48px;gap:16px}
 .exs button{display:grid;justify-items:start;align-content:center;gap:6px;text-align:left;min-height:112px;padding:18px;border-radius:18px;font-size:22px;font-weight:900}
 .exs button small{font-size:15px;font-weight:400;color:var(--sub)}
 .exs button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--line)}
+.exs button:last-child:nth-child(odd){grid-column:1/-1;min-height:96px}
 .beta{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:7px;background:var(--or);color:#111;font-size:12px;font-weight:900;vertical-align:3px}
 .priv{margin:0;text-align:center;color:var(--sub);font-size:14px}
 .ghost{min-height:56px;font-size:17px}
@@ -407,8 +408,13 @@ const EX = {
     help: "팔꿈치 각도가 큰 숫자 이상이면 바를 밀어 올려 팔을 편 것, 작은 숫자 이하면 가슴 쪽으로 내린 것으로 봐요. 폄 → 내림 → 폄 = 1회",
     repsT: "회마다 가장 많이 굽힌 팔꿈치 각도", repsS: "각도가 작을수록 깊게 내린 거예요.",
     film: ["벤치 옆쪽에서, 벤치 높이 정도에 휴대폰을 세워 두고 찍어요.", "원판이 팔꿈치·손목을 가리지 않게, 머리 쪽 대각선보다 바로 옆이 좋아요."] },
+  ohp: { n: "OHP (오버헤드 프레스)", j: "elbow", start: "lo", hi: 155, lo: 100, hiN: "다 밀어 올림", loN: "어깨 높이", hiL: "다 밀어 올린 기준", loL: "어깨 높이 기준",
+    help: "팔꿈치 각도가 작은 숫자 이하면 바가 어깨 높이, 큰 숫자 이상이면 머리 위로 다 밀어 올린 것으로 봐요. 어깨 → 머리 위 → 어깨 = 1회",
+    repsT: "회마다 가장 많이 편 팔꿈치 각도", repsS: "180°에 가까울수록 끝까지 밀어 올린 거예요.",
+    film: ["몸 바로 옆쪽에서, 가슴 높이 정도에 휴대폰을 세워 두고 찍어요.", "머리 위로 올린 바와 손목까지 화면에 다 들어오게 조금 떨어져서 찍어요."] },
 };
 const GUIDE = {
+  ohp: ["휴대폰을 가슴 높이에 고정해요", "몸 바로 옆쪽에서 찍어요", "머리 위로 올린 바·손목부터 발끝까지 다 나오게", "한 세트 2~10회"],
   squat: ["휴대폰을 허리 높이에 고정해요 (거치대·물병에 기대기)", "몸 바로 옆쪽에서 찍어요", "머리부터 발끝, 바벨까지 다 나오게", "한 세트 2~10회"],
   bench: ["휴대폰을 벤치 높이에 고정해요", "벤치 바로 옆쪽에서 찍어요", "머리·어깨·팔꿈치·손목·바가 다 나오게", "한 세트 2~10회"],
   dead: ["휴대폰을 엉덩이 높이에 고정해요", "몸 바로 옆쪽에서 찍어요", "머리부터 발끝, 바벨까지 다 나오게", "한 세트 2~10회"],
@@ -416,6 +422,7 @@ const GUIDE = {
 let EXK = "squat", TH = { hi: 160, lo: 100 }, THSRC = "기본";
 // 내 편한 범위: v = 목표 각도. 아픈 곳이 있을 때(pain) 기본값은 덜 깊게. 진단이 아니라 회원이 정한 기준이에요
 const GOALD = {
+  ohp: { a: 180, b: 160, pa: 180, pb: 145, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 팔꿈치 각도가 두 숫자 사이인지 봐요." },
   squat: { a: 50, b: 100, pa: 90, pb: 125, part: "무릎", j: "무릎", aL: "가장 깊어도 되는 각도", bL: "적어도 이 각도까지는 앉기", what: "반복마다 가장 깊이 앉은 순간의 무릎 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 무릎이 아플 때는 「가장 깊어도 되는 각도」를 올려서 덜 앉게 정하세요." },
   pullup: { a: 40, b: 80, pa: 60, pb: 110, part: "어깨·팔꿈치", j: "팔꿈치", aL: "가장 많이 굽혀도 되는 각도", bL: "적어도 이 각도까지는 당기기", what: "반복마다 가장 많이 굽힌 순간의 팔꿈치 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「가장 많이 굽혀도 되는 각도」를 올려서 덜 굽히게 정하세요." },
   dead: { a: 180, b: 165, pa: 180, pb: 155, part: "허리·무릎", j: "고관절", aL: "가장 많이 펴도 되는 각도", bL: "적어도 이 각도까지는 펴기", what: "반복마다 가장 많이 편 순간의 고관절 각도가 두 숫자 사이면 「내 설정 충족」으로 표시해요. 아플 때는 「적어도 이 각도까지는 펴기」를 내려서 덜 펴도 되게 정하세요." },
@@ -424,7 +431,7 @@ let GOAL = { a: 50, b: 100, pain: false };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const st = $("status"), vid = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
 let SIDE = store.get("trio-pose-side") || "auto", lastDir = "", smHist = [];
-const DIRN = { squat: ["내려가는 중 ↓", "올라오는 중 ↑"], pullup: ["당겨 올라가는 중 ↑", "내려오는 중 ↓"], dead: ["내려가는 중 ↓", "올라오는 중 ↑"], bench: ["내리는 중 ↓", "밀어 올리는 중 ↑"] };
+const DIRN = { ohp: ["내리는 중 ↓", "밀어 올리는 중 ↑"], squat: ["내려가는 중 ↓", "올라오는 중 ↑"], pullup: ["당겨 올라가는 중 ↑", "내려오는 중 ↓"], dead: ["내려가는 중 ↓", "올라오는 중 ↑"], bench: ["내리는 중 ↓", "밀어 올리는 중 ↑"] };
 const PTN = { 11: "어깨", 12: "어깨", 13: "팔꿈치", 14: "팔꿈치", 15: "손목", 16: "손목", 23: "고관절", 24: "고관절", 25: "무릎", 26: "무릎", 27: "발목", 28: "발목", 31: "발끝", 32: "발끝" };
 let lm = null, mode = "", busy = false, lastTs = 0, lastT = -1, url = "";
 let frames = [], extT = 0, viewing = false;
@@ -704,7 +711,7 @@ $("pain").onclick = () => {
 };
 
 // ---------- 종목·기준 각도
-const CARD = { squat: ["바벨 스쿼트", "백스쿼트", 0], bench: ["벤치프레스", "바벨 벤치", 1], dead: ["데드리프트", "컨벤셔널", 1], pullup: ["풀업", "턱걸이", 1] };
+const CARD = { squat: ["바벨 스쿼트", "백스쿼트", 0], bench: ["벤치프레스", "바벨 벤치", 1], ohp: ["OHP", "오버헤드 프레스", 1], dead: ["데드리프트", "컨벤셔널", 1], pullup: ["풀업", "턱걸이", 1] };
 $("exs").innerHTML = Object.entries(CARD).map(([k, c]) => `<button type="button" data-ex="${k}" aria-pressed="false">${c[0]}${c[2] ? '<span class="beta">베타</span>' : ""}<small>${c[1]}</small></button>`).join("");
 function setEx(k, keepCount) {
   if (EX[k].j !== "elbow" && MODEL !== "heavy") { if (lm) pickModel("heavy"); else { MODEL = "heavy"; $("mLite").setAttribute("aria-pressed", false); $("mHeavy").setAttribute("aria-pressed", true); } }
@@ -777,10 +784,10 @@ function startWhenReady() { if (lm && vid.readyState >= 1 && !running) { pending
 const med = a => { const v = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
 const nearF = t => frames.filter(f => f.p && !f.lost && Math.abs(f.t - t) <= 0.25);
 const CUE = {
-  short: { squat: ["편한 범위에서 조금 더 깊이 앉아 보세요", "앉는 깊이"], bench: ["바를 가슴 가까이까지 내려 보세요", "내리는 깊이"], pullup: ["턱이 바 가까이 오게 당겨 보세요", "당기는 높이"], dead: ["끝에서 엉덩이를 끝까지 펴 보세요", "일어선 자세"] },
+  short: { ohp: ["머리 위로 팔을 끝까지 펴 올려 보세요", "밀어 올린 높이"], squat: ["편한 범위에서 조금 더 깊이 앉아 보세요", "앉는 깊이"], bench: ["바를 가슴 가까이까지 내려 보세요", "내리는 깊이"], pullup: ["턱이 바 가까이 오게 당겨 보세요", "당기는 높이"], dead: ["끝에서 엉덩이를 끝까지 펴 보세요", "일어선 자세"] },
   heel: { all: ["체중을 발 뒤꿈치 쪽에 두세요", "뒤꿈치 뜸"] },
   knee: { all: ["엉덩이를 뒤로 빼면서 앉아요", "무릎 앞 나감"] },
-  fast: { squat: ["2초 세면서 천천히 내려가요", "내려가는 시간"], bench: ["2초 세면서 천천히 내려요", "내리는 시간"], pullup: ["2초 세면서 천천히 내려와요", "내려오는 시간"], dead: ["바를 천천히 내려놓아요", "내려놓는 시간"] } };
+  fast: { ohp: ["2초 세면서 천천히 어깨로 내려요", "내리는 시간"], squat: ["2초 세면서 천천히 내려가요", "내려가는 시간"], bench: ["2초 세면서 천천히 내려요", "내리는 시간"], pullup: ["2초 세면서 천천히 내려와요", "내려오는 시간"], dead: ["바를 천천히 내려놓아요", "내려놓는 시간"] } };
 const cueOf = k => (CUE[k][EXK] || CUE[k].all);
 const ORDER = ["heel", "knee", "short", "fast"];
 function repChecks(rp) {
