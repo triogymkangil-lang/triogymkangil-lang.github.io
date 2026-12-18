@@ -14,7 +14,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>트리오짐 운동 일지</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800;900&family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* 트리오짐 4주 프로그램 공통 스타일 (일반·PT 페이지 함께 사용) */
   /* 레이아웃: 위에 입력판, 그 아래 요약 → 4주 로드맵 → 일차별 루틴 → 회차별 운동 일지(주차 탭) → 유산소·식단 가이드 → 문자 */
@@ -195,6 +195,21 @@
   .diet .dsw{margin-top:8px;font-size:13.5px;line-height:1.55}.diet .dsw b{display:block}.diet .dalt{font-size:12px}
   .home{display:grid;gap:10px}.home .hhead h2{margin:2px 0 0}.home .hhead p{margin:2px 0 0}
   a.hcard{text-decoration:none;color:inherit}
+  /* 첫 화면 고급 버전 (원장님 일지 먼저): 검정 + 노랑 */
+  .home.lux{background:#0b0b0b;color:#f3eee4;border-radius:24px;padding:26px 18px 20px;gap:12px;counter-reset:hc;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .lux .hhead{margin-bottom:8px}
+  .lux .eyebrow{display:flex;align-items:center;gap:10px;color:#ffc72c;font-size:11px;letter-spacing:.34em}
+  .lux .eyebrow::before{content:"";width:22px;height:1px;background:#ffc72c}
+  .lux .hhead h2{font-family:"Noto Serif KR",serif;font-weight:900;font-size:30px;line-height:1.2;color:#f3eee4;margin-top:10px}
+  .lux .hhead p{color:#a29c91}
+  .lux .hcard{counter-increment:hc;grid-template-columns:44px 1fr 30px;background:#141413;border:1px solid #2d2a25!important;border-radius:18px;color:#f3eee4;padding:18px 14px}
+  .lux .hicon{width:44px;height:44px;border-radius:50%;background:none!important;border:1px solid #ffc72c;font-size:0;color:#ffc72c!important}
+  .lux .hicon::before{content:counter(hc,decimal-leading-zero);font-family:"Noto Serif KR",serif;font-weight:900;font-size:15px}
+  .lux .htag{background:none!important;color:#ffc72c!important;padding:0;font-size:10px;letter-spacing:.28em}
+  .lux .htxt b{font-family:"Noto Serif KR",serif;font-weight:900;font-size:20px;letter-spacing:-.01em}
+  .lux .hdesc{color:#a29c91}
+  .lux .hnow{color:#ffc72c;font-weight:700}
+  .lux .harrow{background:none!important;color:#ffc72c!important;border:1px solid #3a352c;width:30px;height:30px}
   .hcard{display:grid;grid-template-columns:56px 1fr 28px;gap:12px;align-items:center;width:100%;text-align:left;padding:16px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05)}
   .hcard:active{transform:scale(.99)}
   .hicon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:30px}
@@ -2034,14 +2049,14 @@ function homeHtml(cur) {
       <span class="hicon" aria-hidden="true">${icon}</span>
       <span class="htxt"><span class="htag">${tag}</span><b>${title}</b><span class="hdesc">${desc}</span>${now ? `<span class="hnow">${esc(now)}</span>` : ""}</span>
       <span class="harrow" aria-hidden="true">→</span></button>`;
-  return `<section class="home" aria-label="메뉴">
+  return `<section class="home${squatOn() ? " lux" : ""}" aria-label="메뉴">
     <div class="hhead"><span class="eyebrow">TRIO GYM · 운동친구 트리오</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
     ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "운동친구", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "운동친구", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
     ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html" target="_blank" rel="noopener">
       <span class="hicon" aria-hidden="true">📹</span>
-      <span class="htxt"><span class="htag">운동친구</span><b>운동 자세 체크</b><span class="hdesc">스쿼트·풀업·데드리프트·벤치프레스 영상으로 관절 각도·반복 수 보기 · 영상은 휴대폰 안에서만 분석</span></span>
+      <span class="htxt"><span class="htag">운동친구</span><b>운동 자세 리포트</b><span class="hdesc">스쿼트·벤치·OHP·데드·풀업 · 회마다 점수와 고칠 점</span></span>
       <span class="harrow" aria-hidden="true">→</span></a>` : ""}
   </section>`;
 }
