@@ -1686,7 +1686,10 @@ function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove())
 // ⚖️ 기구마다 kg / lb (파운드) 고르기 (2026-12-09 원장님 일지에서 먼저 · 모두에게 열 때: const unitOn = () => PREVIEW;)
 // 기록은 그 기구 단위 그대로 저장해요. R._u = { 기구id: "lb" }. 단위를 바꾸면 적어 둔 무게도 바꿔 줘요.
 // 새 기능(첫 화면·식단·인바디·쉬는 시간·혈압·kg/lb)을 쓰는 사람. 2026-12-10 원장님 요청으로 7명에게 열었어요. 모두에게 열 때: const newOn = () => PREVIEW;
-const NEW_UI = ["황의현", "이상준", "김규진", "박지현", "강수연", "김지웅", "이마로"];
+const NEW_UI = ["황의현", "이상준", "김규진", "박지현", "강수연", "김지웅", "이마로", "테스트"];
+// 원장님 일지에서 먼저 보는 기능을 같이 보는 이름 (2026-12-18 「테스트」 체험 링크: 다른 사람이 자기 정보로 새 버전을 써 보게)
+const BOSS = ["황의현", "테스트"];
+const bossOn = () => !!fromLink && BOSS.includes(fromLink.name);
 const newOn = () => PREVIEW && !!fromLink && NEW_UI.includes(fromLink.name);
 const unitOn = () => newOn();
 const uOf = id => unitOn() && R && R._u && R._u[id] === "lb" ? "lb" : "kg";
@@ -2046,7 +2049,7 @@ document.addEventListener("click", ev => {
 // 화면 이동은 주소(#회원 코드)를 바꾸지 않고 history.state 로만 해요. 휴대폰 뒤로 가기를 누르면 첫 화면으로 돌아와요.
 const homeOn = () => newOn();
 // 2026-12-17 스쿼트 자세 체크(squat.html): 원장님 일지에서 먼저. 모두에게 열 때: const squatOn = () => homeOn();
-const squatOn = () => homeOn() && fromLink.name === "황의현";
+const squatOn = () => homeOn() && bossOn();
 let VIEW = "home";
 const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
 function goView(v, push) {
@@ -2087,7 +2090,7 @@ function machineRow(e) {
     ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
 // 오늘 루틴 기구를 배치도에서 한 번에 깜박이게 (2026-12-18 원장님 요청, 원장님 일지에서 먼저. 모두에게 열 때: const todayMapOn = () => PREVIEW;)
-const todayMapOn = () => PREVIEW && !!fromLink && fromLink.name === "황의현";
+const todayMapOn = () => PREVIEW && bossOn();
 function todayMapBtn(list) {
   const spots = [...new Set(list.map(spotOf).join(",").split(",").filter(Boolean))];
   return todayMapOn() && spots.length ? `<button type="button" class="btn" data-map="today:${esc(spots.join(","))}" data-mapname="오늘 내 루틴 기구" style="width:100%;margin:6px 0 4px">📍 오늘 기구 위치 한 번에 보기 <span style="font-weight:400">(${list.length}개)</span></button>` : "";
@@ -2421,7 +2424,7 @@ const PREVIEW = !DEMO;
 $("mapBtn").hidden = !PREVIEW;
 const spotOf = e => SPOT[e.n] || SPOT_EQ[e.eq] || "";
 // 기구 이름 앞 배치도 번호 (덤벨·바벨처럼 번호가 없는 것은 안 나와요). 원장님 확인 전이라 원장님 일지에서만 보여요. 모두에게 열 때: const SHOWNO = PREVIEW;
-const SHOWNO = !!fromLink && fromLink.name === "황의현";
+const SHOWNO = bossOn();
 const noHtml = e => { const s = SHOWNO ? spotOf(e) : ""; return /^[0-9]/.test(s) ? `<span class="mno" aria-label="배치도 ${s.replace(/,/g, ", ")}번">${s.replace(/,/g, "·")}</span>` : ""; };
 const pinHtml = e => PREVIEW && spotOf(e) ? `<button type="button" class="pin" data-map="${esc(spotOf(e))}" data-mapname="${esc(e.n)}" aria-label="${esc(e.n)} 위치 보기">📍 위치</button>` : "";
 // 배치도는 누를 때만 불러와요. 회원 링크 코드는 배치도 화면으로 넘어가지 않아요.
@@ -2793,7 +2796,7 @@ $("simReset").onclick = () => { R = {}; save(); render(); toast("기록을 모�
 $("apply").onclick = () => { ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => P[k] = $(k).value); build(); };
 // ---------- 크리스마스 꾸미기 (2026-12-01 ~ 12-31, 1월 1일이 되면 저절로 원래 화면) ----------
 // 원장님 확인 전이라 원장님 일지에서만 보여요. 모두에게 열 때: XMAS의 이름 조건을 !DEMO 로 바꿔요 (닫힌 일지는 blocked()에서 꺼요)
-const XMAS = !!fromLink && fromLink.name === "황의현" && today >= "2026-12-01" && today <= "2026-12-31";
+const XMAS = bossOn() && today >= "2026-12-01" && today <= "2026-12-31";
 const xmasText = d => { const n = dayDiff("2026-12-25", d); return n > 0 ? "🎄 크리스마스까지 " + n + "일" : n === 0 ? "🎅 메리 크리스마스!" : "⛄ 따뜻한 연말 보내세요"; };
 // 캐릭터 산타 모자 (남녀 머리 위치가 달라요)
 const santaHat = sex => XMAS ? `<g transform="${sex === "F" ? "translate(60,13) scale(.82)" : "translate(60,16)"}"><path d="M-14 0Q-11 -17 4 -18Q17 -18 20 -4Q13 -10 9 -9Q13 -5 14 0Z" fill="#d3202f"/><rect x="-16" y="-3.5" width="32" height="7" rx="3.5" fill="#fff" stroke="#cfd8e3" stroke-width=".7"/><circle cx="20" cy="-2" r="4" fill="#fff" stroke="#cfd8e3" stroke-width=".7"/></g>` : "";
