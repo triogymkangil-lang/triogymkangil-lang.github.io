@@ -116,7 +116,8 @@ button:focus-visible,.pick:focus-within{outline:3px solid var(--ink);outline-off
 .glabel{display:grid;gap:6px;font-weight:700}
 .glabel .num{grid-template-columns:52px minmax(0,1fr) 52px}
 .glabel > b{display:none}
-.ok{color:var(--ok);font-weight:900}.notyet{color:var(--sub)}
+.ok{color:var(--ok);font-weight:900}
+#reps em.sc{font-style:normal;font-size:22px;font-weight:900;color:var(--orD)}.notyet{color:var(--sub)}
 #reps li{grid-template-columns:3.5em 1fr auto}
 #reps li small{grid-column:1/-1;font-size:14px}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -364,7 +365,7 @@ let frames = [], extT = 0, viewing = false;
 let count = 0, state = "wait", ext = null, sm = null, lastRepT = -9, reps = [], buf = [], downN = 0, seen = 0, hidden = 0;
 
 const setStatus = (cls, txt, retry) => {
-  st.className = cls; $("stxt").textContent = txt;
+  st.className = cls; $("stxt").textContent = txt; st.hidden = cls === "ok";
   st.querySelector("button")?.remove();
   if (retry) { const b = document.createElement("button"); b.type = "button"; b.textContent = "다시 시도"; b.onclick = load; st.appendChild(b); }
 };
@@ -484,11 +485,11 @@ $("play").onclick = () => { if (running) stopRun(); else run(); };
 function finished() {
   setTimeout(() => planAfter(EXK, count), 0);
   $("play").textContent = "▶ 다시 분석";
-  $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 내 설정 충족 " + reps.filter(meets).length + "회 · 영상을 눌러 다시 볼 수 있어요";
+  $("anaBar").style.width = "100%"; $("anaT").textContent = "분석이 끝났어요"; $("anaS").textContent = EX[EXK].n + " " + count + "회 · 평균 " + avgScore() + "점 · 영상을 눌러 다시 볼 수 있어요";
   showChips(); vid.currentTime = 0; viewing = true;
   const hid = seen ? hidden / seen : 0;
   const E = EX[EXK], J = JOINT[E.j];
-  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (count ? " 내 설정(" + rng().join("°~") + "°)을 충족한 반복은 " + reps.filter(meets).length + "회예요." : "") + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
+  $("msg").textContent = "영상이 끝났어요. " + E.n + " " + count + "회를 셌어요." + (count ? " 내 설정(" + rng().join("°~") + "°) 점수는 평균 " + avgScore() + "점이에요." : "") + (hid > 0.3 ? " 영상의 " + Math.round(hid * 100) + "%는 " + J.part + "가 잘 안 보여서 세지 못했어요. " + (MODEL === "lite" ? "「정밀하게」로 다시 해 보거나, " : "") + "기구에 가리지 않게 옆에서 " + J.part + "가 다 보이게 찍어 주세요." : "");
 };
 $("again").onclick = async () => { stopRun(); await new Promise(r => setTimeout(r, 80)); lastT = -1; $("msg").textContent = "처음부터 다시 세요."; run(); };
 
@@ -579,17 +580,20 @@ function count1(a) {
   $("pos").textContent = state === "wait" ? "준비" : state === "turn" ? (hiStart ? E.loN : E.hiN) : (a >= TH.hi ? E.hiN : a <= TH.lo ? E.loN : "움직이는 중");
 }
 const rng = () => [Math.min(GOAL.a, GOAL.b), Math.max(GOAL.a, GOAL.b)];
+// 내 설정 점수(100점 만점): 내가 정한 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 진단이 아니에요
+const score = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(), out = v < lo ? lo - v : v > hi ? v - hi : 0; return Math.max(0, Math.round(100 - out * 3)); };
+const avgScore = () => reps.length ? Math.round(reps.reduce((t, x) => t + score(x), 0) / reps.length) : 0;
 const meets = r => { const v = Math.round(r.raw ?? r.a), [lo, hi] = rng(); return v >= lo && v <= hi; };
 const goodTxt = r => { const v = Math.round(r.raw ?? r.a), hiStart = EX[EXK].start === "hi";
   if (meets(r)) return "✓ 내 설정 충족 (" + rng().join("°~") + "°)";
   const beyond = hiStart ? v < GOAL.a : v > GOAL.a; // 정한 것보다 더 깊이(더 많이) 감
   return beyond ? "내 설정보다 " + Math.abs(v - GOAL.a) + "° 더 " + (hiStart ? "깊었어요" : "폈어요") : "내 설정까지 " + Math.abs(v - GOAL.b) + "° 남았어요"; };
-function showGood() { const g = reps.filter(meets).length; $("goodN").textContent = reps.length ? "회 · 내 설정 충족 " + g + "회" : "회"; }
+function showGood() { $("goodN").textContent = reps.length ? "회 · 평균 " + avgScore() + "점" : "회"; }
 function showReps() {
   const el = $("reps"), hiStart = EX[EXK].start === "hi";
   showGood();
   if (!reps.length) { el.innerHTML = '<li style="display:block;color:var(--sub)">아직 센 횟수가 없어요.</li>'; return; }
-  el.innerHTML = reps.map(r => `<li><b>${r.n}회</b><u style="width:${Math.max(8, Math.min(100, hiStart ? (180 - r.a) / 1.2 : r.a / 1.8))}%"></u><em>잰 각도 ${r.a}° · ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, "0")}</em><small class="${meets(r) ? "ok" : "notyet"}">${goodTxt(r)}</small></li>`).join("");
+  el.innerHTML = reps.map(r => `<li><b>${r.n}회</b><u style="width:${Math.max(4, score(r))}%"></u><em class="sc">${score(r)}점</em><small class="${meets(r) ? "ok" : "notyet"}">${goodTxt(r)} · 잰 각도 ${r.a}° · ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, "0")}</small></li>`).join("");
 }
 
 function showGoal() {
@@ -637,7 +641,7 @@ function setEx(k, keepCount) {
   const gs = store.get("trio-pose-goal-" + k), gd = GOALD[k];
   GOAL = gs && +gs.a && +gs.b ? { a: +gs.a, b: +gs.b, pain: !!gs.pain } : { a: gd.a, b: gd.b, pain: false };
   showGoal();
-  $("repsT").textContent = E.repsT; $("repsS").textContent = E.repsS + " 영상에서 잰 숫자만 보여 줘요.";
+  $("repsT").textContent = "회마다 내 설정 점수 (100점 만점)"; $("repsS").textContent = "내가 정한 편한 범위 안이면 100점, 범위를 1° 벗어날 때마다 3점씩 빠져요. 자세가 맞는지 판단하거나 진단하는 점수가 아니에요. 영상에서 잰 각도도 함께 남겨 둬요.";
   $("filmTips").innerHTML = E.film.map(x => "<li>" + x + "</li>").join("");
   $("emptyS").textContent = E.film[0];
   if (!keepCount) { stopRun(); reset(); $("play").textContent = "▶ 분석 시작"; $("msg").textContent = vid.src ? E.n + "(으)로 바꿨어요. 「분석 시작」을 누르면 처음부터 세요." : ""; }
@@ -664,7 +668,7 @@ function drawAt(t) {
 }
 function showChips() {
   const el = $("chips");
-  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${meets(r) ? "✓ " : ""}${r.n}회 · ${r.a}°</button>`).join("");
+  el.innerHTML = reps.map((r, i) => `<button type="button" data-rep="${i}" aria-pressed="false">${r.n}회 · ${score(r)}점</button>`).join("");
   el.hidden = !reps.length;
 }
 $("chips").addEventListener("click", async e => {
@@ -672,7 +676,7 @@ $("chips").addEventListener("click", async e => {
   const rp = reps[+b.dataset.rep]; vid.pause();
   document.querySelectorAll("[data-rep]").forEach(x => x.setAttribute("aria-pressed", x === b));
   await seekTo(rp.at); drawAt(rp.at);
-  $("tag").hidden = false; $("tag").textContent = rp.n + "회 · 가장 " + (EX[EXK].start === "hi" ? "많이 굽힌" : "많이 편") + " 순간 " + rp.a + "°";
+  $("tag").hidden = false; $("tag").textContent = rp.n + "회 · " + score(rp) + "점 · 가장 " + (EX[EXK].start === "hi" ? "많이 굽힌" : "많이 편") + " 순간 " + rp.a + "°";
   const fr = frameAt(rp.at); if (legEx() && fr && fr.p) { const [h, k, an] = chainAngles(fr.p, fr.side); $("tag").textContent += " · 고관절 " + Math.round(h) + "° · 무릎 " + Math.round(k) + "° · 발목 " + Math.round(an) + "°"; }
 });
 const replay = () => { if (!viewing || vid.paused) return; drawAt(vid.currentTime); vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(replay) : requestAnimationFrame(replay); };
