@@ -197,6 +197,11 @@ ol.guide li::before{content:counter(g);display:grid;place-items:center;width:34p
 .sgrid b{font-size:clamp(24px,7.4vw,36px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .sgrid small{font-size:13px;color:var(--sub);font-weight:400}
 .sgrid .avg{background:var(--or);border-color:var(--or);color:#111}.sgrid .avg small{color:#111}
+.ask{border-color:var(--or)}
+.ask .ctl{margin:0}
+.askL{color:var(--or);font-weight:800;font-size:15px}
+.ask textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;background:#070707;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px}
+.ask textarea::placeholder{color:#6f6a61}
 .ctl{margin:8px 0 0;font-family:"Noto Serif KR",serif;font-size:23px;font-weight:900}
 ol.cues{list-style:none;counter-reset:c;margin:0;padding:0}
 .cues li{counter-increment:c;display:grid;grid-template-columns:36px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -269,6 +274,15 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
         <h2 id="repsT" hidden></h2><p id="repsS" class="hint"></p>
         <ol id="reps"></ol>
       </details>
+    </div>
+    <div class="card ask" id="askBox">
+      <h3 class="ctl">내 트리오짐 코치에게 더 물어보기</h3>
+      <p class="hint">아래 버튼을 누르면 분석 숫자가 담긴 질문이 복사되고 앱이 열려요. 붙여넣기만 하면 내 AI가 교정 연습법과 다음 루틴을 짜 줘요.</p>
+      <label for="askMe" class="askL">내 상황·목표 (선택)</label>
+      <textarea id="askMe" rows="2" placeholder="예) 무릎이 살짝 아파요 / 다이어트 중 / 주 3회, 집에서만"></textarea>
+      <div class="pbtns"><button type="button" class="main" data-ask="gpt">ChatGPT로 묻기</button><button type="button" class="main" data-ask="claude">Claude로 묻기</button></div>
+      <button type="button" class="ghost" data-ask="copy">질문만 복사</button>
+      <p id="askMsg" class="hint center" aria-live="polite"></p>
     </div>
     <p id="msg" class="hint center" aria-live="polite"></p>
   <details class="dbg" id="dbgBox">
@@ -841,6 +855,31 @@ function renderResult() {
   showChips(); show("sRes");
   if (n) setTimeout(() => { const c = document.querySelector('#chips [data-rep="0"]'); if (c) c.click(); }, 50);
 }
+function askText() {
+  const n = reps.length, me = $("askMe").value.trim();
+  const cnt = {}; reps.forEach(x => ORDER.forEach(k => { if (x.chk && x.chk[k]) cnt[k] = (cnt[k] || 0) + 1; }));
+  const top = ORDER.filter(k => cnt[k]).sort((a, b) => cnt[b] - cnt[a]);
+  return [
+    "저는 트리오짐 회원이에요. 운동 영상을 자세분석 앱으로 분석한 결과예요.",
+    "종목: " + EX[EXK].n,
+    "반복: " + n + "회 · 평균 " + (n ? avgScore() : 0) + "점 (100점 만점)",
+    "회차별 점수: " + reps.map(x => x.n + "회차 " + score(x) + "점").join(", "),
+    "회차별 가장 " + (EX[EXK].start === "hi" ? "많이 굽힌" : "많이 편") + " 각도: " + reps.map(x => x.a + "°").join(", "),
+    "걸린 점: " + (top.length ? top.map(k => cueOf(k)[1] + " " + cnt[k] + "/" + n + "회 (" + cueOf(k)[0] + ")").join(", ") : "크게 걸린 점 없음"),
+    "내 상황·목표: " + (me || "따로 없음"),
+    "",
+    "이 결과를 보고 1) 자세를 고치는 연습법 2~3가지와 2) 다음 운동 루틴(세트·횟수·무게 조절)을 쉽게 짜 주세요. 통증이 있으면 무리하지 않는 방법도 알려 주세요."
+  ].join("\n");
+}
+async function askCopy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {} ta.remove(); return ok; } }
+$("askBox").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ask]"); if (!b) return;
+  const t = askText(), k = b.dataset.ask, cp = askCopy(t); // 팝업 차단 막으려고 창은 바로 연다
+  if (k === "gpt") window.open("https://chatgpt.com/?q=" + encodeURIComponent(t), "_blank");
+  if (k === "claude") window.open("https://claude.ai/new?q=" + encodeURIComponent(t), "_blank");
+  const ok = await cp;
+  $("askMsg").textContent = ok ? (k === "copy" ? "질문을 복사했어요. 쓰는 AI 앱에 붙여넣어 주세요." : "질문을 복사했어요. 열린 앱에 질문이 안 보이면 붙여넣기 해 주세요.") : "복사가 안 됐어요. 다시 눌러 주세요.";
+});
 function ovUpdate(t) {
   if (!viewing || !reps.length) { $("ovBot").hidden = true; return; }
   let rp = reps.find(x => t >= (x.t0 ?? x.at) - 0.2 && t <= x.t + 0.2) || [...reps].reverse().find(x => x.t <= t) || reps[0];
