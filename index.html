@@ -195,7 +195,21 @@
   .diet .dsw{margin-top:8px;font-size:13.5px;line-height:1.55}.diet .dsw b{display:block}.diet .dalt{font-size:12px}
   .home{display:grid;gap:10px}.home .hhead h2{margin:2px 0 0}.home .hhead p{margin:2px 0 0}
   a.hcard{text-decoration:none;color:inherit}
-  /* 첫 화면 고급 버전 (원장님 일지 먼저): 검정 + 노랑 */
+  /* 원장님 일지 먼저: 일지 전체를 검정 + 노랑으로 */
+  html.lux:root:not([data-x]):not([data-y]){--bg:#0b0b0b;--card:#141413;--ink:#f3eee4;--sub:#a29c91;--line:#2d2a25;--soft:#1b1a17;--accent:#ffc72c;--accent-ink:#111;--accent-soft:#2a2410;--good:#ffc72c;--good-soft:#2a2410;color-scheme:dark}
+  html.lux body{background:#0b0b0b}
+  .lux header,.lux.xmas header{background:linear-gradient(160deg,#1a1814,#0b0b0b);color:#f3eee4;border:1px solid #2d2a25;border-radius:22px}
+  .lux header .eyebrow,.lux.xmas header .eyebrow{color:#ffc72c;letter-spacing:.3em}
+  .lux header h1{font-family:"Noto Serif KR",serif;font-weight:900}
+  .lux header .sub,.lux.xmas header .sub{color:#a29c91}
+  .lux .panel{background:#141413;border-color:#2d2a25;border-radius:20px}
+  .lux:not(.xmas) header{padding:22px 18px 18px}
+  .lux #progPanel{padding:18px}
+  .lux #progText{font-family:"Noto Serif KR",serif;font-weight:900;font-size:20px;color:#f3eee4}
+  .lux #nextText{color:#ffc72c}
+  .lux .bar{background:#24221d}.lux .bar i{background:#ffc72c}
+  .lux .mapbtn{background:#0b0b0b;color:#ffc72c;border:1px solid #3a352c}
+  .lux .home.lux{background:none;box-shadow:none;padding:6px 0 0}
   .home.lux{background:#0b0b0b;color:#f3eee4;border-radius:24px;padding:26px 18px 20px;gap:12px;counter-reset:hc;box-shadow:0 10px 30px rgba(0,0,0,.18)}
   .lux .hhead{margin-bottom:8px}
   .lux .eyebrow{display:flex;align-items:center;gap:10px;color:#ffc72c;font-size:11px;letter-spacing:.34em}
@@ -2049,14 +2063,14 @@ function homeHtml(cur) {
       <span class="hicon" aria-hidden="true">${icon}</span>
       <span class="htxt"><span class="htag">${tag}</span><b>${title}</b><span class="hdesc">${desc}</span>${now ? `<span class="hnow">${esc(now)}</span>` : ""}</span>
       <span class="harrow" aria-hidden="true">→</span></button>`;
-  return `<section class="home${squatOn() ? " lux" : ""}" aria-label="메뉴">
+  return `${(document.documentElement.classList.toggle("lux", squatOn()), "")}<section class="home${squatOn() ? " lux" : ""}" aria-label="메뉴">
     <div class="hhead"><span class="eyebrow">TRIO GYM · 운동친구 트리오</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
     ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "운동친구", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "운동친구", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
     ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html" target="_blank" rel="noopener">
       <span class="hicon" aria-hidden="true">📹</span>
-      <span class="htxt"><span class="htag">운동친구</span><b>운동 자세 리포트</b><span class="hdesc">스쿼트·벤치·OHP·데드·풀업 · 회마다 점수와 고칠 점</span></span>
+      <span class="htxt"><span class="htag">운동친구</span><b>AI PT 자세분석</b><span class="hdesc">스쿼트·벤치·OHP·데드·풀업 · 회마다 점수와 고칠 점</span></span>
       <span class="harrow" aria-hidden="true">→</span></a>` : ""}
   </section>`;
 }
