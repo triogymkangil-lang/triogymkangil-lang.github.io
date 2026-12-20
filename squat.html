@@ -197,6 +197,16 @@ ol.guide li::before{content:counter(g);display:grid;place-items:center;width:34p
 .sgrid b{font-size:clamp(24px,7.4vw,36px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .sgrid small{font-size:13px;color:var(--sub);font-weight:400}
 .sgrid .avg{background:var(--or);border-color:var(--or);color:#111}.sgrid .avg small{color:#111}
+.beta{font:700 11px/1 "Noto Sans KR",sans-serif;color:#111;background:var(--or);border-radius:99px;padding:4px 8px;vertical-align:4px}
+.mvh{margin:10px 0 0;font-size:16px;color:var(--or)}
+.mvt{overflow-x:auto}.mvt table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mvt th{color:var(--sub);font-weight:400;font-size:12px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mvt td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.mvt th:first-child,.mvt td:first-child{text-align:left}
+.mvv{display:grid;gap:6px}.mvv div{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;font-size:14px}
+.mvv i{display:block;height:14px;border-radius:99px;background:var(--or)}.mvv i.low{background:var(--bad)}.mvv b{text-align:right;font-variant-numeric:tabular-nums}
+.mvk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}.mvk li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.mvk li span:last-child{color:var(--sub);text-align:right}.mvk li.ch span:last-child{color:var(--bad)}
+.mvmsg{margin:4px 0 0;padding:12px 14px;border-radius:14px;background:#1b1a17;border:1px solid var(--line);font-size:15px;line-height:1.55}
 .ask{border-color:var(--or)}
 .ask .ctl{margin:0}
 .askL{color:var(--or);font-weight:800;font-size:15px}
@@ -274,6 +284,20 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
         <h2 id="repsT" hidden></h2><p id="repsS" class="hint"></p>
         <ol id="reps"></ol>
       </details>
+    </div>
+    <div class="card" id="mvBox" hidden>
+      <h3 class="ctl">반복 분석 <span class="beta">시험판</span></h3>
+      <p class="hint">회마다 관절 각도, 속도, 자세가 끝까지 유지됐는지 봐요.</p>
+      <h4 class="mvh">회마다 관절 각도와 속도</h4>
+      <div class="mvt" id="mvTable"></div>
+      <h4 class="mvh">힘과 속도</h4>
+      <p class="hint">같은 무게에서 올라오는 속도가 느려지면 힘이 떨어지고 있다는 뜻이에요. 가장 빨랐던 회를 100으로 봤어요.</p>
+      <div id="mvVel" class="mvv"></div>
+      <p id="mvVelMsg" class="mvmsg"></p>
+      <h4 class="mvh">자세 유지</h4>
+      <ul id="mvKeep" class="mvk"></ul>
+      <p id="mvKeepMsg" class="mvmsg"></p>
+      <div id="mvPrev"></div>
     </div>
     <div class="card ask" id="askBox">
       <h3 class="ctl">내 트리오짐 코치에게 더 물어보기</h3>
@@ -852,8 +876,70 @@ function renderResult() {
   $("cues").innerHTML = !n ? "" : top.length ? top.map(k => `<li><div><b>${cueOf(k)[0]}</b><small>${cueOf(k)[1]} · ${cnt[k]}/${n}회에서 걸림</small></div></li>`).join("")
     : '<li class="good"><div><b>좋아요! 크게 고칠 점이 보이지 않았어요</b><small>지금처럼 일정하게 해 보세요</small></div></li>';
   for (const id of ["msg", "anaS", "goodN"]) $(id).textContent = $(id).textContent.replace(/평균 \d+점/, "평균 " + avgScore() + "점");
+  try { renderMove(); } catch (e) { $("mvBox").hidden = true; }
   showChips(); show("sRes");
   if (n) setTimeout(() => { const c = document.querySelector('#chips [data-rep="0"]'); if (c) c.click(); }, 50);
+}
+// ---------- 반복 분석 (시험판, 2026-12-20 원장님 요청): 관절 각도 · 속도 · 힘-속도(속도 감소) · 자세 유지 · 지난 세트와 비교
+function repMove(rp) {
+  const hs = EX[EXK].start === "hi", t0 = rp.t0 ?? rp.at;
+  // 내려가는(버티는) 구간 / 올라가는(힘쓰는) 구간. 스쿼트·벤치·풀업은 시작→가장 굽힘이 내려가는 쪽, OHP·데드는 반대
+  const downFirst = EXK === "squat" || EXK === "bench";
+  const ecc = downFirst ? rp.at - t0 : rp.t - rp.at, con = downFirst ? rp.t - rp.at : rp.at - t0;
+  const a0 = med(nearF(t0).map(f => f.a)), rom = a0 != null ? Math.abs(a0 - rp.raw) : null;
+  // 힘쓰는 구간의 각속도(°/초). 풀업은 당겨 올라가는 쪽(시작→가장 굽힘)이 힘쓰는 구간
+  const conT = EXK === "pullup" ? rp.at - t0 : con;
+  const vel = rom != null && conT > 0.15 ? rom / conT : null;
+  const o = { n: rp.n, a: Math.round(rp.raw), ecc: ecc > 0 ? ecc : null, con: conT > 0 ? conT : null, rom, vel, lean: rp.chk && rp.chk.m ? rp.chk.m.lean : null };
+  if (legEx()) { const A = nearF(rp.at).map(f => chainAngles(f.p, f.side)); if (A.length) { o.hip = med(A.map(x => x[0])); o.knee = med(A.map(x => x[1])); o.ank = med(A.map(x => x[2])); } }
+  return o;
+}
+function renderMove() {
+  const box = $("mvBox"); if (reps.length < 2) { box.hidden = true; return; }
+  const M = reps.map(repMove), r0 = x => x == null ? "–" : Math.round(x), s1 = x => x == null ? "–" : x.toFixed(1);
+  const legs = legEx(), j = GOALD[EXK].j;
+  const dnN = EXK === "pullup" ? "올라감" : EXK === "ohp" ? "내림" : "내려감", upN = EXK === "pullup" ? "내려옴" : EXK === "ohp" ? "올림" : "올라옴";
+  const conFirst = EXK === "pullup";
+  $("mvTable").innerHTML = `<table><thead><tr><th>회</th>${legs ? "<th>고관절</th><th>무릎</th><th>발목</th>" : `<th>${j}</th>`}<th>${conFirst ? "당김" : dnN}</th><th>${conFirst ? "내려옴" : upN}</th><th>속도</th></tr></thead><tbody>`
+    + M.map(m => `<tr><td>${m.n}회</td>${legs ? `<td>${r0(m.hip)}°</td><td>${r0(m.knee)}°</td><td>${r0(m.ank)}°</td>` : `<td>${m.a}°</td>`}<td>${s1(conFirst ? m.con : m.ecc)}초</td><td>${s1(conFirst ? m.ecc : m.con)}초</td><td>${r0(m.vel)}°/초</td></tr>`).join("")
+    + `</tbody></table><p class="hint" style="margin-top:6px">각도는 가장 ${EX[EXK].start === "hi" ? "많이 굽힌" : "많이 편"} 순간이에요. 속도는 힘쓰는 구간에서 관절이 1초에 움직인 각도예요.</p>`;
+  // 힘과 속도: 가장 빠른 회 = 100
+  const V = M.map(m => m.vel), best = Math.max(...V.filter(x => x != null));
+  if (isFinite(best) && best > 0) {
+    $("mvVel").innerHTML = M.map(m => { const p = m.vel == null ? null : Math.round(m.vel / best * 100); return `<div><span>${m.n}회</span><i style="width:${p ?? 0}%" class="${p != null && p < 75 ? "low" : ""}"></i><b>${p ?? "–"}</b></div>`; }).join("");
+    const last = V.filter(x => x != null).slice(-1)[0], loss = Math.round((1 - last / best) * 100);
+    $("mvVelMsg").innerHTML = loss < 10 ? `<b>마지막 회 속도: ${100 - loss}점 (가장 빠른 회 100)</b><br> 끝까지 속도가 거의 그대로라 힘이 남아 있어요. 다음 세트는 무게를 조금 올려도 돼요.`
+      : loss <= 25 ? `<b>마지막 회 속도: ${100 - loss}점 (가장 빠른 회 100)</b><br> 알맞게 힘을 쓴 세트예요. 이 무게로 세트를 이어 가면 좋아요.`
+      : `<b>마지막 회 속도: ${100 - loss}점 (가장 빠른 회 100)</b><br> 속도가 많이 떨어져서 힘이 거의 다 쓰인 상태예요. 1~2회 정도만 더 할 수 있었을 거예요. 다음 세트는 무게를 그대로 두거나 횟수를 줄여요.`;
+  } else { $("mvVel").innerHTML = ""; $("mvVelMsg").textContent = "속도를 재지 못했어요. 시작 자세와 끝 자세가 다 보이게 찍어 주세요."; }
+  // 자세 유지: 첫 회 → 마지막 회
+  const f = M[0], l = M[M.length - 1], rows = [];
+  const add = (name, a, b, unit, lim, fmt) => { if (a == null || b == null) return; const d = b - a, ch = Math.abs(d) > lim; rows.push({ ch, h: `<li class="${ch ? "ch" : ""}"><span>${name}</span><span>${fmt(a)}${unit} → ${fmt(b)}${unit}${ch ? " · 많이 바뀜" : " · 잘 유지"}</span></li>` }); };
+  add(legs ? "무릎 각도 (깊이)" : j + " 각도", legs ? f.knee : f.a, legs ? l.knee : l.a, "°", 8, r0);
+  if (legs) add("고관절 각도", f.hip, l.hip, "°", 10, r0);
+  if (EXK === "squat") add("상체 숙임", f.lean, l.lean, "°", 7, r0);
+  add(conFirst ? "내려오는 시간" : dnN.replace("감", "가는") + " 시간", f.ecc, l.ecc, "초", Math.max(0.4, f.ecc * 0.3 || 0), s1);
+  const sd = a => { const v = a.filter(x => x != null); if (v.length < 2) return null; const m = v.reduce((t, x) => t + x, 0) / v.length; return Math.sqrt(v.reduce((t, x) => t + (x - m) ** 2, 0) / v.length); };
+  const dsd = sd(M.map(m => legs ? m.knee : m.a));
+  if (dsd != null) rows.push({ ch: dsd > 6, h: `<li class="${dsd > 6 ? "ch" : ""}"><span>회마다 깊이 차이</span><span>평균 ±${Math.round(dsd)}°${dsd > 6 ? " · 들쭉날쭉" : " · 고르게 반복"}</span></li>` });
+  $("mvKeep").innerHTML = rows.map(x => x.h).join("");
+  const nCh = rows.filter(x => x.ch).length;
+  $("mvKeepMsg").innerHTML = !nCh ? "<b>자세가 처음부터 끝까지 잘 유지됐어요.</b> 매 회를 고르게 반복했어요."
+    : nCh === 1 ? "<b>대체로 잘 유지됐지만 빨간 항목 하나가 뒤로 갈수록 바뀌었어요.</b> 지치면 그 부분부터 무너지니 마지막 회에 더 신경 써요."
+    : "<b>뒤로 갈수록 자세가 여러 군데 바뀌었어요.</b> 무게가 무겁거나 횟수가 많을 수 있어요. 무게를 조금 낮추거나 세트를 나눠 보세요.";
+  // 지난 세트(같은 종목의 지난 영상)와 비교: 이 휴대폰에만 저장
+  const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+  const nw = new Date(), p2 = x => String(x).padStart(2, "0"), cur = { d: nw.getFullYear() + "-" + p2(nw.getMonth() + 1) + "-" + p2(nw.getDate()) + " " + p2(nw.getHours()) + ":" + p2(nw.getMinutes()), n: M.length, score: avgScore(), depth: avg(M.map(m => legs ? m.knee : m.a)), vel: avg(V), lean: avg(M.map(m => m.lean)) };
+  const key = "trio-pose-sets-" + EXK, H = store.get(key) || [], prev = H[0];
+  $("mvPrev").innerHTML = prev ? `<h4 class="mvh">지난 세트와 비교</h4><ul class="mvk">
+      <li><span>지난 세트 (${String(prev.d).slice(5).replace(/[^0-9: -]/g, "")})</span><span>${prev.n}회 · 평균 ${prev.score}점</span></li>
+      <li><span>평균 ${legs ? "무릎" : j} 각도</span><span>${r0(prev.depth)}° → ${r0(cur.depth)}°</span></li>
+      <li><span>평균 속도</span><span>${r0(prev.vel)} → ${r0(cur.vel)}°/초</span></li>
+      ${prev.lean != null && cur.lean != null ? `<li><span>평균 상체 숙임</span><span>${r0(prev.lean)}° → ${r0(cur.lean)}°</span></li>` : ""}
+      <li><span>평균 점수</span><span>${prev.score}점 → ${cur.score}점</span></li></ul>`
+    : `<p class="hint" style="margin-top:8px">다음 세트도 찍어서 올리면 이번 세트와 자세·속도가 얼마나 달라졌는지 비교해 드려요. (이 휴대폰에만 저장)</p>`;
+  if (!prev || prev.d !== cur.d || prev.n !== cur.n) store.set(key, [cur, ...H].slice(0, 10));
+  box.hidden = false;
 }
 function askText() {
   const n = reps.length, me = $("askMe").value.trim();
