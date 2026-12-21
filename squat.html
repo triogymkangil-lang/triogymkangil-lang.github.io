@@ -26,7 +26,7 @@ main{padding:14px 16px 40px;display:grid;gap:14px}
 #stage{position:relative;background:#000;border-radius:18px;overflow:hidden;min-height:220px;display:grid;place-items:center}
 #wrap{position:relative;max-width:100%;line-height:0}
 #wrap video{display:block;max-width:100%;max-height:70vh;width:auto;height:auto}
-#wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wrap canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #empty{color:#fff;text-align:center;padding:30px 18px;font-weight:700}
 #empty span{display:block;font-weight:400;opacity:.8;font-size:14px;margin-top:6px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -984,10 +984,23 @@ function ovUpdate(t) {
 }
 
 function frameAt(t) { if (!frames.length) return null; let lo = 0, hi = frames.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m].t <= t + 1e-3) lo = m; else hi = m - 1; } return frames[lo]; }
+// 2026-12-21: 기록(12장/초) 사이를 시간에 맞춰 이어 주고, 앞뒤 장면과 평균 내서 점 떨림을 줄여요
+function poseAt(t) {
+  const n = frames.length; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m].t <= t + 1e-3) lo = m; else hi = m - 1; }
+  const ok = i => i >= 0 && i < n && frames[i].p && !frames[i].lost;
+  const sm = i => { // 앞뒤 한 장씩 1:2:1로 평균
+    const P = frames[i].p, A = ok(i - 1) ? frames[i - 1].p : P, B = ok(i + 1) ? frames[i + 1].p : P;
+    return P.map((q, k) => ({ x: (A[k].x + 2 * q.x + B[k].x) / 4, y: (A[k].y + 2 * q.y + B[k].y) / 4, visibility: Math.min(vis(A[k]), vis(q), vis(B[k])) }));
+  };
+  if (!ok(lo)) return frames[lo].p || null;
+  const a = sm(lo); if (!ok(lo + 1)) return a;
+  const b = sm(lo + 1), r = Math.max(0, Math.min(1, (t - frames[lo].t) / ((frames[lo + 1].t - frames[lo].t) || 1)));
+  return a.map((q, k) => ({ x: q.x + (b[k].x - q.x) * r, y: q.y + (b[k].y - q.y) * r, visibility: Math.min(vis(q), vis(b[k])) }));
+}
 function drawAt(t) {
   const fr = frameAt(t); if (!fr || !fr.p) { draw(null); return; }
-  const J = JOINT[EX[EXK].j], ids = fr.side ? J.R : J.L;
-  draw(fr.p, ids.map(i => fr.p[i]), fr.a, fr.side, fr.lost); showDbg(fr); ovUpdate(t);
+  const J = JOINT[EX[EXK].j], ids = fr.side ? J.R : J.L, p = poseAt(t) || fr.p;
+  draw(p, ids.map(i => p[i]), fr.a, fr.side, fr.lost); showDbg(fr); ovUpdate(t);
 }
 function showChips() {
   const el = $("chips");
@@ -995,7 +1008,7 @@ function showChips() {
   el.hidden = !reps.length;
 }
 $("chips").addEventListener("click", async e => {
-  const b = e.target.closest("[data-rep]"); if (!b || running) return;
+  const b = e.target.closest("[data-rep]"); if (!b || running) return; e.stopPropagation(); // 회차 버튼을 눌렀을 때 영상이 다시 재생되지 않고 그 순간에 멈춰 있게
   const rp = reps[+b.dataset.rep]; vid.pause();
   document.querySelectorAll("[data-rep]").forEach(x => x.setAttribute("aria-pressed", x === b));
   await seekTo(rp.at); drawAt(rp.at);
@@ -1015,15 +1028,30 @@ function pill(x0, y0, tx, f, big) {
   ctx.fillStyle = big ? LIME : "#fff"; ctx.fillText(tx, x + f * .4, y + f * 1.05);
 }
 function draw(p, use, a, side, lost) {
-  // 2026-12-21 원장님 요청: 영상 위에는 관절 점만 움직이게 (이어진 선·관절 각도 글자는 빼요)
+  // 2026-12-21 원장님 요청: 카메라 쪽 몸의 관절만 점으로 찍고, 점끼리 점선으로 이어서 움직임을 따라가요
+  // (반대쪽 팔다리·손가락·얼굴 점은 몸에 가려 엉뚱한 곳에 찍히기 쉬워서 빼요)
+  if (vid.offsetWidth) { cv.style.width = vid.offsetWidth + "px"; cv.style.height = vid.offsetHeight + "px"; }
   const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if (!p) return;
-  const s = Math.max(2, W / 320), X = q => q.x * W, Y = q => q.y * H, al = q => vis(q) >= 0.5 ? 1 : vis(q) >= 0.2 ? 0.55 : 0.3;
-  for (let i = 0; i < p.length; i++) {
-    if (i > 0 && i < 11) continue;               // 얼굴 점은 코 하나만
-    if (lost && (i < 11 || i > 24)) continue;    // 다리를 놓친 순간엔 상체 점만
-    const q = p[i]; ctx.globalAlpha = al(q); ctx.fillStyle = LIME; ctx.beginPath(); ctx.arc(X(q), Y(q), s * 2.4, 0, 7); ctx.fill();
+  const s = Math.max(2, W / 320), R = !!side;
+  const I = R ? { ear: 8, sh: 12, el: 14, wr: 16, hip: 24, kn: 26, an: 28, he: 30, to: 32 } : { ear: 7, sh: 11, el: 13, wr: 15, hip: 23, kn: 25, an: 27, he: 29, to: 31 };
+  const ok = i => { const q = p[i]; return q && vis(q) >= 0.3 && q.x > -0.02 && q.x < 1.02 && q.y > -0.02 && q.y < 1.02; };
+  const chains = [[I.sh, I.el, I.wr], lost ? [I.ear, I.sh, I.hip] : [I.ear, I.sh, I.hip, I.kn, I.an, I.he, I.to, I.an]];
+  const X = i => p[i].x * W, Y = i => p[i].y * H;
+  ctx.lineCap = "round"; ctx.setLineDash([s * 2.6, s * 2.2]);
+  for (const c of chains) for (let k = 1; k < c.length; k++) {
+    const u = c[k - 1], v = c[k]; if (!ok(u) || !ok(v)) continue;
+    ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = s * 2.2; ctx.beginPath(); ctx.moveTo(X(u), Y(u)); ctx.lineTo(X(v), Y(v)); ctx.stroke();
+    ctx.strokeStyle = LIME; ctx.lineWidth = s * 1.2; ctx.beginPath(); ctx.moveTo(X(u), Y(u)); ctx.lineTo(X(v), Y(v)); ctx.stroke();
   }
-  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  const pts = lost ? [I.sh, I.el, I.wr, I.hip] : [I.sh, I.el, I.wr, I.hip, I.kn, I.an, I.he, I.to];
+  const main = new Set((use || []).filter(Boolean).map(q => p.indexOf(q)));
+  for (const i of pts) {
+    if (!ok(i)) continue; const big = main.has(i), r = s * (big ? 3.6 : 2.6);
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.arc(X(i), Y(i), r + s * 0.9, 0, 7); ctx.fill();
+    ctx.fillStyle = big ? LIME : "#fff"; ctx.beginPath(); ctx.arc(X(i), Y(i), r, 0, 7); ctx.fill();
+  }
+  if (ok(I.ear)) { ctx.fillStyle = "rgba(255,199,44,.85)"; ctx.beginPath(); ctx.arc(X(I.ear), Y(I.ear), s * 2.2, 0, 7); ctx.fill(); }
 }
 
 // ---------- 오늘 운동 계획: 주 횟수 · 종목 · 세트 · 목표 횟수 · 세트 체크 (이 휴대폰에만 저장)
