@@ -222,7 +222,7 @@
   .setup.ibmode #ibPhotoBox{order:-1}
   .setup.ibmode .q.ibq > b,.setup.ibmode .q.ibq > p.hint,.setup.ibmode .nums label:first-child{display:none}
   .setup .q[hidden]{display:none !important}
-  .setup.ibmode #sIbPrev{cursor:zoom-in}
+  .setup.ibmode #sIbPrev{cursor:zoom-in;max-height:170px;width:auto;max-width:100%;object-fit:contain}
   .ibwarn{font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 10px}
   /* 2026-12-22 원장님 요청: 오늘 할 운동 옆 작은 배치도 */
   .mini{all:unset;box-sizing:border-box;flex:none;width:84px;margin-left:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:10px;padding:4px;background:var(--card)}
@@ -233,6 +233,10 @@
   @keyframes mblink{50%{opacity:.25}}
   @media (prefers-reduced-motion: reduce){.mini .on{animation:none}}
   .mini:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  /* 2026-12-22 원장님 요청: 인바디 사진에서 숫자 읽기 */
+  .ocrst{font-size:14px;font-weight:700;border-radius:10px;padding:8px 10px;background:var(--soft);color:var(--ink)}
+  .ocrst.ok{background:var(--accent-soft);color:var(--accent)} .ocrst.bad{color:#e5322d}
+  input.ocr{outline:2.5px solid var(--accent);outline-offset:1px}
   .xfoldhint{font-size:13px;color:var(--sub);margin:10px 2px 0}
   .exrow > div:first-child{grid-column:1/-1}
   .ckl{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;justify-self:end}
@@ -532,7 +536,7 @@
         <label>측정한 날<input id="sIbDate" type="date"></label>
         <label class="btn ghost ibpick"><span id="sIbPhotoTxt">📷 인바디 결과지 사진 넣기</span><input id="sIbPhoto" type="file" accept="image/*" hidden></label>
         <img id="sIbPrev" hidden alt="인바디 결과지 미리보기">
-        <p class="hint" style="margin:0">⚠️ 사진을 넣어도 숫자가 저절로 들어가지 않아요. 사진을 누르면 크게 보여요. 결과지의 숫자를 보고 직접 적어 주세요. 사진은 이 휴대폰에만 저장돼요.</p>
+        <p class="hint" style="margin:0" id="ibPhHint">⚠️ 사진을 넣어도 숫자가 저절로 들어가지 않아요. 사진을 누르면 크게 보여요. 결과지의 숫자를 보고 직접 적어 주세요. 사진은 이 휴대폰에만 저장돼요.</p>
       </div></div>
     <div class="err" id="setupErr" aria-live="polite"></div>
     <button class="btn bigbtn" type="button" id="setupGo">내 4주 프로그램 만들기</button>
@@ -2353,6 +2357,7 @@ const shrink = file => new Promise((ok, no) => {
 });
 $("sIbPhoto").addEventListener("change", e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (ocrOn()) ibOcr(f);
   shrink(f).then(u => { ibPhoto = u; const p = $("sIbPrev"); p.src = u; p.hidden = false; $("sIbPhotoTxt").textContent = "📷 다른 사진으로 바꾸기"; }, () => toast("사진을 열지 못했어요. 다시 골라 주세요"));
 });
 // ---- 2026-12-22 원장님 요청: 정보 입력을 한 장씩 (원장님 일지 먼저) · 인바디 올리기는 인바디 칸만 ----
@@ -2410,7 +2415,8 @@ function ibModeOn() {
   $("setupTitle").textContent = "인바디 올리기"; $("hSub").textContent = "오늘 잰 인바디 결과를 적어 주세요";
   // 지난 숫자는 칸에 미리 넣지 않아요 (사진만 바꾸고 예전 숫자가 그대로 저장되던 문제 2026-12-22)
   [["sW", P.weight, "kg"], ["sM", P.smm, "kg"], ["sF", P.fat, "%"]].forEach(([id, v, u]) => { $(id).value = ""; $(id).placeholder = v ? "지난번 " + v + u : ""; });
-  $("setupGo").textContent = "인바디 저장하기"; $("setupErr").textContent = "";
+  $("setupGo").textContent = "인바디 저장하기";
+  if (ocrOn()) $("ibPhHint").textContent = "📷 결과지를 반듯하게 화면 가득 찍으면 체중·골격근량·체지방률을 읽어서 칸에 넣어 드려요. 읽은 숫자는 결과지와 맞는지 꼭 확인해 주세요. 사진을 누르면 크게 보여요."; $("setupErr").textContent = "";
 }
 $("sIbPrev").addEventListener("click", () => {
   const u = $("sIbPrev").src; if (!u) return;
@@ -2434,8 +2440,65 @@ $("sIbPrev").addEventListener("click", () => {
     return go.call(this, ev);
   };
 }
+// ---- 2026-12-22 원장님 요청: 인바디 결과지 사진에서 체중·골격근량·체지방률 읽기 (휴대폰 안에서, 무료) ----
+// 원장님 일지에서 먼저 (모두에게 열 때: const ocrOn = () => ibOn();)
+// 글자 읽기 도구(Tesseract.js)는 처음 한 번만 내려받고 휴대폰에 저장돼요. 사진은 밖으로 보내지 않아요.
+const ocrOn = () => ibOn() && bossOn();
+let OCR_W = null;
+const ocrLib = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+// 사진을 크게·흑백·선명하게 바꿔서 읽기 쉽게
+const ocrPrep = file => new Promise((ok, no) => {
+  const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const s = Math.min(2.5, 2200 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const x = c.getContext("2d", { willReadFrequently: true }); x.filter = "grayscale(1)"; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    // 그림자·흐림에 강하게: 주변 밝기와 비교해 글자만 검게 (적응형 흑백)
+    const W = c.width, H = c.height, d = x.getImageData(0, 0, W, H), p = d.data, G = new Float64Array((W + 1) * (H + 1)), R = Math.max(8, Math.round(W / 40));
+    for (let j = 0; j < H; j++) { let row = 0; for (let i = 0; i < W; i++) { row += p[(j * W + i) * 4]; G[(j + 1) * (W + 1) + i + 1] = G[j * (W + 1) + i + 1] + row; } }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = Math.max(0, i - R), b = Math.max(0, j - R), cc = Math.min(W, i + R), e = Math.min(H, j + R);
+      const m = (G[e * (W + 1) + cc] - G[b * (W + 1) + cc] - G[e * (W + 1) + a] + G[b * (W + 1) + a]) / ((cc - a) * (e - b)), k = (j * W + i) * 4, v = p[k] < m * 0.88 ? 0 : 255; p[k] = p[k + 1] = p[k + 2] = v; }
+    x.putImageData(d, 0, 0); ok(c); };
+  img.onerror = () => { URL.revokeObjectURL(u); no(); }; img.src = u;
+});
+function ocrStatus(msg, cls) {
+  let b = $("ocrSt"); if (!b) { b = document.createElement("div"); b.id = "ocrSt"; b.setAttribute("aria-live", "polite"); $("sIbPrev").after(b); }
+  b.className = "ocrst " + (cls || ""); b.textContent = msg; b.hidden = !msg;
+}
+// 읽은 글에서 이름표 옆 숫자 찾기. 괄호 안 정상범위(55.0~74.4)는 빼요.
+function ocrPick(text) {
+  const lines = text.split(/\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const num = (l, lo, hi) => { const c = l.replace(/\([^)]*\)?/g, " ").replace(/\d+(?:[.,]\d+)?\s*[~-]\s*\d+(?:[.,]\d+)?/g, " ");
+    for (const m of c.matchAll(/\d{1,3}[.,]\d/g)) { const v = +m[0].replace(",", "."); if (v >= lo && v <= hi) return v; }
+    // 점이 빠지게 읽힌 숫자(179 → 17.9)
+    for (const m of c.matchAll(/(?<![\d.,])\d{3,4}(?![\d.,])/g)) { const v = +m[0] / 10; if (v >= lo && v <= hi) return v; } return null; };
+  const find = (re, lo, hi, not) => { for (let i = 0; i < lines.length; i++) { const l = lines[i]; if (!re.test(l) || (not && not.test(l))) continue;
+      const v = num(l.replace(re, " "), lo, hi) ?? (lines[i + 1] && !LAB.test(lines[i + 1]) ? num(lines[i + 1], lo, hi) : null); if (v != null) return v; } return null; };
+  const LAB = /[가-힣]{2,}/;
+  return {
+    w: find(/체\s*중|weight/i, 25, 250, /표준|적정|조절|목표/),
+    smm: find(/격\s*근|골\s*격|skeletal|smm/i, 8, 80),
+    fat: find(/체\s*지\s*방\s*[률를율룰듈]|방\s*률|percent\s*body\s*fat|pbf/i, 2, 65)
+  };
+}
+async function ibOcr(file) {
+  ocrStatus("📖 사진에서 숫자를 읽는 중이에요… (처음엔 30초쯤 걸려요)");
+  try {
+    await ocrLib();
+    const c = await ocrPrep(file);
+    if (!OCR_W) OCR_W = await Tesseract.createWorker("kor+eng");
+    // 두 가지 방식으로 읽고 빈 것만 채워요 (흩어진 글자 → 문단)
+    await OCR_W.setParameters({ tessedit_pageseg_mode: "11" });
+    const v = ocrPick((await OCR_W.recognize(c)).data.text || "");
+    if (v.w == null || v.smm == null || v.fat == null) { await OCR_W.setParameters({ tessedit_pageseg_mode: "3" }); const v2 = ocrPick((await OCR_W.recognize(c)).data.text || ""); for (const k in v) if (v[k] == null) v[k] = v2[k]; }
+    const put = (id, val) => { const i = $(id); i.classList.remove("ocr"); if (val == null) return 0; i.value = val; i.classList.add("ocr"); i.addEventListener("input", () => i.classList.remove("ocr"), { once: true }); return 1; };
+    const n = put("sW", v.w) + put("sM", v.smm) + put("sF", v.fat);
+    if (n === 3) ocrStatus("✅ 사진에서 숫자 3개를 읽었어요. 노란 칸이 결과지와 맞는지 꼭 확인해 주세요.", "ok");
+    else if (n) ocrStatus("⚠️ " + n + "개만 읽었어요. 노란 칸은 결과지와 맞는지 확인하고, 빈 칸은 직접 적어 주세요.", "ok");
+    else ocrStatus("숫자를 읽지 못했어요. 결과지를 반듯하게, 화면 가득 다시 찍거나 직접 적어 주세요.", "bad");
+  } catch (er) { ocrStatus("사진 읽기가 안 됐어요(인터넷을 확인해 주세요). 숫자를 직접 적어 주세요.", "bad"); }
+}
 function ibSetupShow() {
   $("ibPhotoBox").hidden = !ibOn(); if (!ibOn()) return;
+  ocrStatus(""); ["sW", "sM", "sF"].forEach(id => $(id).classList.remove("ocr"));
   $("sIbDate").value = today; $("sIbDate").max = today; ibPhoto = null; $("sIbPrev").hidden = true; $("sIbPhoto").value = ""; $("sIbPhotoTxt").textContent = "📷 인바디 결과지 사진 넣기";
 }
 const ibNum = v => v === "" || v == null || isNaN(+v) ? "" : +v;
