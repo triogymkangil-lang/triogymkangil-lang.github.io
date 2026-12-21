@@ -224,6 +224,19 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
 .note{border-left:3px solid var(--or);background:var(--soft)}
 #reps li{border-color:var(--line)}
 .plan{border:1px solid var(--or)}
+/* 2026-12-21 원장님 요청: 영상을 화면 가득 · 위쪽 글자 작게 · 오른쪽 아래 @triogym_official · 리포트 이미지 저장 */
+#stage{margin-inline:-20px;border-radius:0;border-left:0;border-right:0}
+#ana:not([hidden]) + #stage{border-radius:0}
+#wrap video{max-height:86svh}
+#vbox{position:relative;line-height:0}
+#wm{position:absolute;right:10px;bottom:9px;font:700 11px/1 "Noto Sans KR",sans-serif;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.9);letter-spacing:.02em;pointer-events:none;z-index:2}
+.ovl{left:8px;right:8px;top:8px;gap:5px}
+.ovTag{padding:4px 9px;font-size:11px;border-radius:12px}
+.ovl .chips{gap:5px}
+.ovl .chips button{min-height:24px;padding:2px 8px;font-size:11.5px;border-radius:10px}
+#sRes .pbtns{grid-template-columns:1fr 1.45fr 1fr;gap:8px}
+#sRes .pbtns button{min-height:50px;font-size:14.5px;padding:6px 4px}
+#saveImg{background:var(--or);color:#111;border-color:var(--or);font-weight:900;white-space:nowrap;font-size:13.5px;letter-spacing:-.03em}
 </style>
 </head>
 <body>
@@ -262,7 +275,7 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
     <div id="anaSlot">
       <div id="stage">
         <div id="empty"><span id="emptyT" style="display:inline;font-size:inherit;opacity:1;margin:0">영상을 불러오는 중이에요</span><span id="emptyS"></span></div>
-        <div id="wrap" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas>
+        <div id="wrap" hidden><div id="vbox"><video id="vid" playsinline muted></video><canvas id="cv"></canvas><span id="wm">@triogym_official</span></div>
           <div class="ovl"><span class="ovTag">TRIOGYM · <b id="ovEx">스쿼트</b></span><div id="chips" class="chips" hidden aria-label="회차로 가기"></div></div>
           <div id="ovBot" hidden><small id="ovRep"></small><b id="ovCue"></b></div>
           <div id="tag" hidden></div>
@@ -275,7 +288,7 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
   <section id="sRes" class="scr" hidden>
     <button type="button" class="back" data-go="sHome" aria-label="처음 화면으로">←</button>
     <div id="resSlot"></div>
-    <div class="pbtns"><button type="button" id="replayBtn" class="ghost">다시 보기</button><button type="button" id="newVid" class="ghost">다른 영상</button></div>
+    <div class="pbtns"><button type="button" id="replayBtn" class="ghost">다시 보기</button><button type="button" id="saveImg" class="ghost main">리포트 이미지 저장</button><button type="button" id="newVid" class="ghost">다른 영상</button></div>
     <div class="card">
       <div id="scoreGrid" class="sgrid"></div>
       <h3 class="ctl">다음 운동 때 이것만</h3>
@@ -833,6 +846,52 @@ document.addEventListener("click", e => {
 $("goLog").onclick = () => show("sLog");
 $("cancel").onclick = () => { stopRun(); pendingRun = false; vid.pause(); show("sGuide"); };
 $("newVid").onclick = () => { vid.pause(); show("sGuide"); };
+// ---------- 리포트 이미지 저장 (2026-12-21): 지금 보이는 장면 + 점수 + 고칠 점을 한 장으로
+// 공유창을 못 열면(아이폰에서 시간이 걸린 경우 등) 이미지를 크게 띄워서 길게 눌러 저장하게 해요
+function showImg(blob) {
+  const u = URL.createObjectURL(blob), m = document.createElement("div");
+  m.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:grid;place-items:center;gap:10px;padding:16px;overflow:auto";
+  m.innerHTML = '<img alt="리포트 이미지" style="max-width:100%;max-height:78svh;border-radius:12px"><p style="margin:0;color:#fff;font-size:15px;text-align:center">이미지를 <b style="color:#ffc72c">길게 눌러</b> 사진에 저장하세요</p><button type="button" class="ghost" style="min-width:140px">닫기</button>';
+  m.querySelector("img").src = u; m.querySelector("button").onclick = () => { m.remove(); URL.revokeObjectURL(u); }; document.body.appendChild(m);
+}
+async function reportImage() {
+  if (viewing) drawAt(vid.currentTime);
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  const F = (w, s) => `${w} ${s}px "Noto Sans KR",sans-serif`, Y = "#ffc72c";
+  g.fillStyle = "#0b0b0b"; g.fillRect(0, 0, W, H);
+  g.fillStyle = Y; g.font = F(700, 30); g.fillText("T R I O G Y M   ·   A I  P T  자 세 분 석", 70, 100);
+  const d = new Date(); g.fillStyle = "#fff"; g.font = F(900, 64); g.fillText(EX[EXK].n + " 리포트", 70, 185);
+  g.fillStyle = "#a29c91"; g.font = F(400, 30); g.fillText(d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " · " + reps.length + "회 분석", 70, 235);
+  // 영상 장면 (관절 점선 포함)
+  const bx = 70, by = 280, bw = W - 140, bh = 860, vw = vid.videoWidth || 1, vh = vid.videoHeight || 1, k = Math.min(bw / vw, bh / vh), dw = vw * k, dh = vh * k, dx = bx + (bw - dw) / 2, dy = by + (bh - dh) / 2;
+  g.save(); g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 28) : g.rect(bx, by, bw, bh); g.clip(); g.fillStyle = "#000"; g.fillRect(bx, by, bw, bh);
+  try { g.drawImage(vid, dx, dy, dw, dh); g.drawImage(cv, dx, dy, dw, dh); } catch (e) {}
+  g.font = F(700, 26); g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.9)"; g.shadowColor = "#000"; g.shadowBlur = 6; g.fillText("@triogym_official", dx + dw - 20, dy + dh - 22); g.shadowBlur = 0; g.textAlign = "left";
+  g.restore();
+  // 점수
+  let y = by + bh + 50; const avg = avgScore();
+  g.fillStyle = Y; g.beginPath(); g.roundRect ? g.roundRect(70, y, 250, 200, 26) : g.rect(70, y, 250, 200); g.fill();
+  g.fillStyle = "#111"; g.textAlign = "center"; g.font = F(900, 96); g.fillText(avg, 195, y + 118); g.font = F(700, 28); g.fillText("평균 점수", 195, y + 168);
+  const rs = reps.slice(0, 8), gap = 14, cw = rs.length ? Math.min(150, (W - 70 - 350 - gap * (rs.length - 1)) / rs.length) : 0;
+  rs.forEach((r, i) => { const x = 350 + i * (cw + gap); g.fillStyle = "#161513"; g.beginPath(); g.roundRect ? g.roundRect(x, y, cw, 200, 22) : g.rect(x, y, cw, 200); g.fill();
+    g.fillStyle = "#fff"; g.font = F(900, Math.min(60, cw * 0.48)); g.fillText(score(r), x + cw / 2, y + 112); g.fillStyle = "#a29c91"; g.font = F(400, 24); g.fillText(r.n + "회차", x + cw / 2, y + 160); });
+  g.textAlign = "left";
+  // 고칠 점
+  y += 265; g.fillStyle = "#fff"; g.font = F(900, 38); g.fillText("다음 운동 때 이것만", 70, y);
+  const cues = [...document.querySelectorAll("#cues li")].slice(0, 3).map(li => [li.querySelector("b")?.textContent || "", li.querySelector("small")?.textContent || ""]);
+  y += 30;
+  cues.forEach(([b, s], i) => { y += 20; g.fillStyle = Y; g.beginPath(); g.arc(98, y + 26, 24, 0, 7); g.fill(); g.fillStyle = "#111"; g.font = F(900, 26); g.textAlign = "center"; g.fillText(i + 1, 98, y + 35); g.textAlign = "left";
+    g.fillStyle = "#f3eee4"; g.font = F(700, 32); g.fillText(b, 140, y + 30); g.fillStyle = "#a29c91"; g.font = F(400, 24); g.fillText(s, 140, y + 66); y += 80; });
+  g.fillStyle = "#a29c91"; g.font = F(400, 22); g.fillText("영상은 휴대폰 안에서만 분석했어요 · 참고용이에요", 70, H - 60);
+  g.fillStyle = Y; g.font = F(700, 26); g.textAlign = "right"; g.fillText("@triogym_official", W - 70, H - 60); g.textAlign = "left";
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const name = "트리오짐_" + EX[EXK].n + "_리포트_" + ymd(d) + ".png", file = new File([blob], name, { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return "share"; } catch (e) { if (e.name === "AbortError") return "cancel"; showImg(blob); return "view"; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return "download";
+}
+$("saveImg").onclick = async () => { const b = $("saveImg"), t0 = b.textContent; b.disabled = true; b.textContent = "만드는 중…"; vid.pause();
+  try { const r = await reportImage(); b.textContent = r === "download" ? "저장했어요" : t0; } catch (e) { b.textContent = "다시 눌러 주세요"; }
+  setTimeout(() => { b.textContent = t0; b.disabled = false; }, 2200); };
 $("replayBtn").onclick = () => { vid.currentTime = 0; vid.play().catch(() => {}); };
 $("scoreGrid").addEventListener("click", e => { const b = e.target.closest("[data-sg]"); if (b) { const c = document.querySelector('#chips [data-rep="' + b.dataset.sg + '"]'); if (c) { c.click(); $("stage").scrollIntoView({ behavior: "smooth" }); } } });
 function startWhenReady() { if (lm && vid.readyState >= 1 && !running) { pendingRun = false; lastT = -1; run(); } else pendingRun = true; }
