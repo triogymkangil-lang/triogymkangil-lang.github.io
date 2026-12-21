@@ -268,6 +268,8 @@
   @media (prefers-reduced-motion:reduce){#restBar.big.end #restLeft{animation:none}}
   .bp{margin-top:10px;padding:10px;border-radius:10px;background:var(--soft)}.bpin{display:flex;align-items:flex-end;gap:6px;margin-top:6px}.bpin label{display:grid;gap:2px;font-size:12px;flex:1;min-width:0}.bpin input{width:100%;font-size:16px}
   .bpres{margin-top:8px;padding:8px 10px;border-left:4px solid;border-radius:6px;background:#fff;font-size:13.5px;line-height:1.5}
+.bpc{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--soft)}.bprow{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}.bpl{font-size:12.5px;font-weight:700;white-space:nowrap}.bpsl{color:#999}.bprow input{width:60px;min-width:0;font-size:16px;padding:5px 2px;text-align:center}.bptag{margin-left:auto;font-size:11.5px;border:1px solid;border-radius:999px;padding:2px 7px;white-space:nowrap}.bpmsg{margin-top:6px;font-size:12.5px;line-height:1.45;border-left:3px solid;padding-left:8px}.bpx{margin-top:4px}.bpx>summary{font-size:11.5px;color:#888;cursor:pointer;list-style:none}.bpx>summary::-webkit-details-marker{display:none}.bpxb{font-size:12px;line-height:1.5;color:#888;margin-top:4px}
+  .lux .bpc{background:#1b1a17}.lux .flag{background:#2a2418;color:#f0d9a8;border-color:#5a4a2a}
   .hrtip{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink,#1d1d1f);background:#fff;border-radius:8px;padding:8px 10px}
   .life textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical}
   .lq{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--sub)}.lnew{margin-left:6px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#fff1e8;color:#e8590c}
@@ -2336,11 +2338,11 @@ function bpHtml(s) {
   if (!bpOn() || READONLY) return "";
   const b = (R[s.idx] && R[s.idx].bp) || {}, L = bpLevel(s), dis = R[s.idx] && R[s.idx].done ? "disabled" : "";
   const pulse = +b.p >= 100 ? " 맥박이 빠른 편이에요(" + b.p + "회). 2~3분 더 쉬고 시작해요." : "";
-  return `<details class="fold bpf" ${b.s || b.d || b.p ? "open" : ""}><summary>🩺 운동 전 혈압·맥박 <span class="hint">(선택)</span>${L.lv ? ` · <b style="color:${L.c}">${esc(L.t)}</b>` : ""}</summary><div class="bp"><span class="hint">센터 혈압계로 재고 적어 주세요. 몰라도 운동할 수 있어요.</span>
-    <div class="bpin"><label>위(수축기)<input type="number" inputmode="numeric" min="60" max="260" data-bp="s" data-bps="${s.idx}" value="${esc(b.s || "")}" placeholder="120" ${dis}></label><span>/</span>
-      <label>아래(이완기)<input type="number" inputmode="numeric" min="30" max="160" data-bp="d" data-bps="${s.idx}" value="${esc(b.d || "")}" placeholder="80" ${dis}></label>
-      <label>맥박<input type="number" inputmode="numeric" min="30" max="220" data-bp="p" data-bps="${s.idx}" value="${esc(b.p || "")}" placeholder="선택" ${dis}></label></div>
-    ${L.lv ? `<div class="bpres" style="border-color:${L.c}"><b style="color:${L.c}">${esc(L.t)}</b> <span class="num">${b.s}/${b.d}</span><br>${esc(L.msg + pulse)}</div>` : `<p class="hint" style="margin:6px 0 0">혈압에 맞춰 오늘 무게와 쉬는 시간을 자동으로 맞춰 드려요.</p>`}${hrTip()}</div></details>`;
+  const inp = (k, mn, mx, ph, v) => `<input type="number" inputmode="numeric" min="${mn}" max="${mx}" data-bp="${k}" data-bps="${s.idx}" value="${esc(v || "")}" placeholder="${ph}" ${dis}>`;
+  // 2026-12-21 원장님 요청: 한 줄로 간단하게. 설명·TIP은 ⓘ를 눌러야 보여요
+  return `<div class="bpc"><div class="bprow"><span class="bpl">🩺 혈압</span>${inp("s", 60, 260, "120", b.s)}<span class="bpsl">/</span>${inp("d", 30, 160, "80", b.d)}<span class="bpl">맥박</span>${inp("p", 30, 220, "-", b.p)}${L.lv ? `<b class="bptag" style="color:${L.c};border-color:${L.c}">${esc(L.t)}</b>` : ""}</div>
+    ${L.lv && (L.lv !== "ok" || pulse) ? `<div class="bpmsg" style="border-color:${L.c}">${esc((L.lv !== "ok" ? L.msg : "") + pulse)}</div>` : ""}
+    <details class="bpx"><summary>ⓘ 혈압은 선택이에요 · 도움말</summary><div class="bpxb">센터 혈압계로 재고 위·아래 숫자를 적어 주세요. 몰라도 운동할 수 있어요. 적으면 오늘 무게와 쉬는 시간을 혈압에 맞춰 드려요.${hrTip()}</div></details></div>`;
 }
 document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || !t.dataset.bp || !bpOn() || READONLY) return;
