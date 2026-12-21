@@ -224,6 +224,15 @@
   .setup .q[hidden]{display:none !important}
   .setup.ibmode #sIbPrev{cursor:zoom-in}
   .ibwarn{font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 10px}
+  /* 2026-12-22 원장님 요청: 오늘 할 운동 옆 작은 배치도 */
+  .mini{all:unset;box-sizing:border-box;flex:none;width:84px;margin-left:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:10px;padding:4px;background:var(--card)}
+  .mini svg{width:74px;height:auto;display:block;border-radius:6px}
+  .mini span{font-size:11px;font-weight:800;color:var(--accent);white-space:nowrap}
+  .mini .on{fill:var(--accent);stroke:var(--accent);stroke-width:36;animation:mblink 1.1s ease-in-out infinite}
+  .today > .row:first-child{flex-wrap:nowrap;align-items:flex-start;gap:10px} .today > .row:first-child > span:first-child{min-width:0}
+  @keyframes mblink{50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){.mini .on{animation:none}}
+  .mini:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .xfoldhint{font-size:13px;color:var(--sub);margin:10px 2px 0}
   .exrow > div:first-child{grid-column:1/-1}
   .ckl{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;justify-self:end}
@@ -2193,6 +2202,16 @@ function machineRow(e) {
 }
 // 오늘 루틴 기구를 배치도에서 한 번에 깜박이게 (2026-12-18 원장님 요청, 원장님 일지에서 먼저. 모두에게 열 때: const todayMapOn = () => PREVIEW;)
 const todayMapOn = () => PREVIEW && bossOn();
+const MINI_MAP = {"m":[[1,646,171,132,54],[2,534,314,132,54],[3,624,385,132,54],[4,762,309,132,54],[5,762,385,132,54],[6,762,488,132,54],[7,309,443,132,54],[8,309,553,132,54],[9,309,663,132,54],[10,309,773,132,54],[11,309,883,132,54],[12,309,993,132,54],[13,309,1103,132,54],[14,309,1213,132,54],[15,309,1323,132,54],[16,309,1433,132,54],[17,479,443,132,54],[18,479,553,132,54],[19,479,663,132,54],[20,479,773,132,54],[21,479,883,132,54],[22,479,993,132,54],[24,624,1048,132,54],[25,764,1048,132,54],[26,904,1048,132,54],[27,1044,1048,132,54],[28,624,1188,132,54],[29,764,1188,132,54],[30,904,1188,132,54],[31,1044,1188,132,54],[32,49,733,132,54],[33,49,833,132,54],[34,49,938,132,54],[35,49,1038,132,54],[36,49,1148,132,54],[37,49,1253,132,54],[38,49,1348,132,54],[39,49,1433,132,54],[40,49,1505,132,54],[41,49,1577,132,54],[42,49,1649,132,54],[43,49,1735,132,54],[44,49,1815,132,54],[45,196,1735,132,54],[46,196,1815,132,54],[47,374,1556,132,54],[48,374,1663,132,54],[49,524,1503,132,54],[50,524,1653,132,54],[51,609,1578,132,54],[52,721,1508,132,54],[53,721,1653,132,54],[54,862,1488,132,54],[55,1000,1508,132,54],[56,1138,1488,132,54],[57,862,1653,132,54],[58,1000,1653,132,54],[59,1284,1490,132,54],[60,1284,1638,132,54],[61,364,1903,132,54],[62,524,1903,132,54],[63,694,1903,132,54],[64,859,1903,132,54],[65,1009,1903,132,54],[66,1196,1928,132,54],[67,646,235,132,54]],"F":"M350 2003V1815Q350 1800 365 1800H1280V1385H1468V2003Z","D":[1428,1387,40,383]};
+function miniMap(list) {
+  if (!todayMapOn() || !simpleOn()) return "";
+  const spots = [...new Set(list.map(spotOf).join(",").split(",").filter(Boolean))]; if (!spots.length) return "";
+  const on = new Set(spots), Z = MINI_MAP;
+  const r = Z.m.map(([n, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="${on.has(String(n)) ? "on" : ""}" fill="${on.has(String(n)) ? "" : "#c5ccd8"}"/>`).join("");
+  return `<button type="button" class="mini" data-map="today:${esc(spots.join(","))}" data-mapname="오늘 내 루틴 기구" aria-label="오늘 기구 위치 배치도로 보기">
+    <svg viewBox="10 20 1480 2005" aria-hidden="true"><path d="M30 40H900V905L1185 925V925H1470V2005H30Z" fill="#fff"/><path d="M900 40H1470V925H1185L900 905Z" fill="#e3e7ee"/>
+    <path d="${Z.F}" class="${on.has("F") ? "on" : ""}" fill="${on.has("F") ? "" : "#ece8f8"}"/><rect x="${Z.D[0]}" y="${Z.D[1]}" width="${Z.D[2]}" height="${Z.D[3]}" class="${on.has("D") ? "on" : ""}" fill="${on.has("D") ? "" : "#ddd3f5"}"/>${r}</svg><span>📍 기구 위치</span></button>`;
+}
 function todayMapBtn(list) {
   const spots = [...new Set(list.map(spotOf).join(",").split(",").filter(Boolean))];
   return todayMapOn() && spots.length ? `<button type="button" class="btn" data-map="today:${esc(spots.join(","))}" data-mapname="오늘 내 루틴 기구" style="width:100%;margin:6px 0 4px">📍 오늘 기구 위치 한 번에 보기 <span style="font-weight:400">(${list.length}개)</span></button>` : "";
@@ -2791,7 +2810,7 @@ function sessionCard(s, cells, isToday) {
   const S = R[s.idx] || {};
   return `<section class="panel ${isToday ? "today" : ""}">
     <div class="row" style="justify-content:space-between"><span><span class="eyebrow">${isToday ? "오늘 할 운동 · " : ""}${s.idx}회차 · ${s.week}주 ${esc(pg.weeks[s.week - 1].theme)}</span><h2 style="margin:2px 0 0">${esc(s.title)}</h2></span>
-      <span class="num hint">${S.done && S.at ? md(S.at) + " 완료" : s.date ? md(s.date) + "(" + s.day + ") 예정" : s.day + "요일"}</span></div>
+      ${isToday && !S.done && miniMap(s.ex.filter(e => !e.core)) ? miniMap(s.ex.filter(e => !e.core)) : `<span class="num hint">${S.done && S.at ? md(S.at) + " 완료" : s.date ? md(s.date) + "(" + s.day + ") 예정" : s.day + "요일"}</span>`}</div>
     <p class="hint" style="margin:4px 0 0">${esc(s.load)} · 세트 사이 휴식 ${esc(s.rest)}</p>
     ${s.flag ? `<div class="flag">${esc(s.flag)}</div>` : ""}
     ${isToday ? bpWrap(s) : ""}
