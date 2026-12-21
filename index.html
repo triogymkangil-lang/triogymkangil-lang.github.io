@@ -149,6 +149,74 @@
   .xfold .fbody{padding:0 12px 10px;border-top:1px solid var(--line)}
   .xfold .fbody .exrow{border-top:none}
   .xfold .fbody .exThumb{display:none}
+  /* 2026-12-22 원장님 요청: 위 완료 칸에 출석률 합치기 · 무게 변화·전체 회차 간단하게 */
+  #progAtt{display:grid;gap:8px}
+  #progPanel.simple .bar{position:relative;overflow:visible;margin-bottom:14px}
+  #progPanel.simple .bar .gm{position:absolute;top:-5px;bottom:-5px;width:2px;background:#e5322d}
+  #progPanel.simple .bar .gm span{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;color:#e5322d;white-space:nowrap}
+  .patt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .patt .pct{font-size:22px;font-weight:900;color:var(--accent);font-family:var(--mono)}
+  .pwk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .pwk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--sub);background:var(--soft);border-radius:10px;padding:6px 2px}
+  .pwk i{display:flex;gap:3px} .pwk i b{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);display:block}
+  .pwk i b.on{background:var(--accent);border-color:var(--accent)}
+  .ppt{font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:7px 10px}
+  .wchg .wr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .wchg .wr:first-of-type{border-top:none}
+  .wchg .wr b{flex:1;min-width:0;font-size:15px;line-height:1.3}
+  .wchg .wr .v{font-family:var(--mono);font-size:15px;white-space:nowrap}
+  .wchg .wr em{font-style:normal;font-size:12.5px;font-weight:800;border-radius:8px;padding:3px 7px;white-space:nowrap;background:var(--soft);color:var(--sub)}
+  .wchg .wr em.up{background:var(--accent-soft);color:var(--accent)}
+  .wchg details{margin-top:8px} .wchg summary{cursor:pointer;color:var(--accent);font-size:13.5px;font-weight:700}
+  .sgrid .wkr{display:flex;align-items:center;gap:8px;padding:6px 0}
+  .sgrid .wkr > span{width:34px;flex:none;font-size:13px;color:var(--sub);font-weight:700}
+  .sgrid .wkr div{display:flex;gap:8px;flex-wrap:wrap}
+  .sgrid .sc{all:unset;box-sizing:border-box;width:48px;height:48px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid var(--line);font:800 15px/1 var(--mono);cursor:pointer;color:var(--ink)}
+  .sgrid .sc small{font:600 9.5px/1 inherit;color:var(--sub);margin-top:3px;font-family:inherit}
+  .sgrid .sc.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} .sgrid .sc.done small{color:var(--accent-ink)}
+  .sgrid .sc.cur{border:2.5px solid var(--accent);color:var(--accent)}
+  .sgrid .sc.sel{outline:3px solid var(--ink);outline-offset:2px}
+  .sgrid .sc:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .sgrid .leg{font-size:12.5px;color:var(--sub);margin:4px 0 0}
+  /* 2026-12-22 원장님 요청 7가지 (원장님 일지 먼저) */
+  html.sui body{font-size:16.5px}
+  html.sui .hint{font-size:14px}
+  html.sui .exrow .ps{font-size:13.5px}
+  .bodys{display:flex;flex-direction:column;gap:6px}
+  .bodys .row1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .bodys .lvname{font-size:18px;font-weight:900}
+  .bodys .lvbar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+  .bodys .lvbar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+  .bodys .badges{display:flex;flex-wrap:wrap;gap:6px}
+  .bpfold{margin-top:8px;border-radius:12px;background:var(--soft)}
+  .bpfold > summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:800;font-size:14.5px;color:var(--sub)}
+  .bpfold > summary::-webkit-details-marker{display:none}
+  .bpfold > summary::after{content:" ›";color:var(--accent)}
+  .bpfold[open] > summary::after{content:" ⌄"}
+  .bpfold .bpc{margin-top:0}
+  .xfold .fbody .exrow summary{font-size:0;margin-top:8px}
+  .xfold .fbody .exrow summary::after{content:"ⓘ 사용법 · 사진 · 영상 보기";font-size:14px;font-weight:700;color:var(--accent)}
+  .xfold .fbody .exrow details[open] > summary::after{content:"ⓘ 사용법 접기"}
+  .xfold .fbody .exrow .ps,.xfold .fbody .restwhy,.xfold .fbody .exrow .vbadge{display:none}
+  .finbox{margin-top:12px;border-radius:14px;background:var(--soft);padding:10px 12px;display:grid;gap:6px}
+  .finbox .cardio{margin:0;background:none;padding:0}
+  .finbox details.fold{margin:0}
+  .finrow .bigfin{width:100%;min-height:56px;font-size:18px;font-weight:900}
+  .finrow{flex-direction:column;align-items:stretch !important;gap:8px}
+  #wizNav{display:flex;align-items:center;gap:10px;margin-top:6px}
+  #wizNav .btn{flex:1;min-height:56px;font-size:17px;font-weight:900}
+  #wizNav .wn{flex:none;font-family:var(--mono);font-size:14px;color:var(--sub);min-width:44px;text-align:center}
+  .setup.wiz .q{border:none;padding-top:0}
+  .setup.wiz .q > b{font-size:20px;display:block;margin-bottom:10px}
+  .setup.wiz .opts label span{min-height:56px;font-size:17px}
+  .setup.wiz .wizbar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin:2px 0 10px}
+  .setup.wiz .wizbar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+  .setup.ibmode .q.ibq{display:flex;flex-direction:column;gap:10px}
+  .setup.ibmode #ibPhotoBox{order:-1}
+  .setup.ibmode .q.ibq > b,.setup.ibmode .q.ibq > p.hint,.setup.ibmode .nums label:first-child{display:none}
+  .setup .q[hidden]{display:none !important}
+  .setup.ibmode #sIbPrev{cursor:zoom-in}
+  .ibwarn{font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 10px}
   .xfoldhint{font-size:13px;color:var(--sub);margin:10px 2px 0}
   .exrow > div:first-child{grid-column:1/-1}
   .ckl{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;justify-self:end}
@@ -448,7 +516,7 @@
         <label>측정한 날<input id="sIbDate" type="date"></label>
         <label class="btn ghost ibpick"><span id="sIbPhotoTxt">📷 인바디 결과지 사진 넣기</span><input id="sIbPhoto" type="file" accept="image/*" hidden></label>
         <img id="sIbPrev" hidden alt="인바디 결과지 미리보기">
-        <p class="hint" style="margin:0">사진을 보면서 위 숫자를 적어 주세요. 저장할 때마다 인바디 변화 그래프에 쌓여요. 사진은 이 휴대폰에만 저장돼요.</p>
+        <p class="hint" style="margin:0">⚠️ 사진을 넣어도 숫자가 저절로 들어가지 않아요. 사진을 누르면 크게 보여요. 결과지의 숫자를 보고 직접 적어 주세요. 사진은 이 휴대폰에만 저장돼요.</p>
       </div></div>
     <div class="err" id="setupErr" aria-live="polite"></div>
     <button class="btn bigbtn" type="button" id="setupGo">내 4주 프로그램 만들기</button>
@@ -1908,6 +1976,12 @@ function attendPanel() {
   </section>`;
 }
 function bodyPanel() {
+  if (simpleOn()) {
+    const tot = totalDone(), lv = levelOf(tot), L = LEVELS[lv], nx = LEVELS[lv + 1], pct = nx ? Math.round((tot - L.at) / (nx.at - L.at) * 100) : 100, got = badges().filter(b => b[1]);
+    return `<section class="panel bodys" aria-label="내 몸 변화"><div class="row1"><span class="eyebrow">내 몸 변화 · 레벨 ${lv + 1}</span><span class="hint num">${nx ? "다음 레벨까지 " + (nx.at - tot) + "번" : "최고 레벨!"}</span></div>
+      <div class="lvname">${esc(L.n)}</div><div class="lvbar"><i style="width:${pct}%"></i></div>
+      ${got.length ? `<div class="badges">${got.map(b => `<span class="badge on">🏅 ${esc(b[0])}</span>`).join("")}</div>` : ""}</section>`;
+  }
   const tot = totalDone(), lv = levelOf(tot), L = LEVELS[lv], nx = LEVELS[lv + 1];
   const pct = nx ? Math.round((tot - L.at) / (nx.at - L.at) * 100) : 100;
   return `<section class="panel body" aria-label="내 몸 변화">${avatarSVG(pg.member.sex, lv)}<div>
@@ -2185,6 +2259,7 @@ function setChip(name, val) { document.querySelectorAll(`input[name=${name}]`).f
 function chipVal(name) { const i = document.querySelector(`input[name=${name}]:checked`); return i ? i.value : ""; }
 let NEXT = false;
 function showSetup(edit, next) {
+  setupReset();
   NEXT = !!next;
   const locked = edit && !next && doneCount(R) > 0;
   $("setupBox").hidden = false; $("out").hidden = true; $("progPanel").hidden = true;
@@ -2201,6 +2276,7 @@ function showSetup(edit, next) {
   if (next) $("setupErr").textContent = "인바디를 새로 쟀으면 숫자를 바꿔 주세요. 목적·주 횟수·운동 수준도 바꿀 수 있어요.";
   $("setupCancel").hidden = !edit;
   ibSetupShow();
+  if (simpleOn()) wizInit();
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll(".opts").forEach(c => c.addEventListener("change", e => { if (e.target.name) setChip(e.target.name, e.target.value); }));
@@ -2253,6 +2329,85 @@ $("sIbPhoto").addEventListener("change", e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   shrink(f).then(u => { ibPhoto = u; const p = $("sIbPrev"); p.src = u; p.hidden = false; $("sIbPhotoTxt").textContent = "📷 다른 사진으로 바꾸기"; }, () => toast("사진을 열지 못했어요. 다시 골라 주세요"));
 });
+// ---- 2026-12-22 원장님 요청: 정보 입력을 한 장씩 (원장님 일지 먼저) · 인바디 올리기는 인바디 칸만 ----
+let IBMODE = false, WIZ = null;
+const setupQs = () => [...$("setupBox").querySelectorAll(":scope > .q")];
+function setupReset() {
+  IBMODE = false; WIZ = null;
+  const B = $("setupBox"); B.classList.remove("wiz", "ibmode");
+  setupQs().forEach(q => { q.hidden = false; q.classList.remove("ibq"); });
+  const n = $("wizNav"); if (n) n.remove(); const wb = B.querySelector(".wizbar"); if (wb) wb.remove();
+  const iw = $("ibWarn"); if (iw) iw.remove();
+  $("setupGo").hidden = false; const ip = B.querySelector(":scope > p.hint"); if (ip) ip.hidden = false;
+  [["sW", "예: 72.5"], ["sM", "예: 30.2"], ["sF", "예: 24.8"]].forEach(([id, ph]) => $(id).placeholder = ph);
+}
+function wizInit() {
+  const B = $("setupBox"), Q = setupQs(); if (!Q.length) return;
+  B.classList.add("wiz"); B.querySelector(":scope > p.hint").hidden = true;
+  const bar = document.createElement("div"); bar.className = "wizbar"; bar.innerHTML = "<i></i>"; $("setupTitle").after(bar);
+  const nav = document.createElement("div"); nav.id = "wizNav";
+  nav.innerHTML = '<button type="button" class="btn ghost" id="wizPrev">← 이전</button><span class="wn" id="wizN"></span><button type="button" class="btn" id="wizNext">다음 →</button>';
+  $("setupErr").before(nav);
+  WIZ = { i: 0, Q };
+  $("wizPrev").onclick = () => wizGo(WIZ.i - 1);
+  $("wizNext").onclick = () => { if (wizOk()) wizGo(WIZ.i + 1); };
+  wizGo(0);
+}
+function wizOk() {
+  const q = WIZ.Q[WIZ.i], err = $("setupErr"), r = q.querySelectorAll("input[type=radio]");
+  if (r.length && ![...r].some(x => x.checked) && ![...r].every(x => x.disabled)) { err.textContent = "하나를 골라 주세요"; return false; }
+  const age = q.querySelector("#sAge"); if (age && !(+age.value >= 10 && +age.value <= 99)) { err.textContent = "나이를 숫자로 적어 주세요 (예: 45)"; age.focus(); return false; }
+  err.textContent = ""; return true;
+}
+function wizGo(i) {
+  if (!WIZ) return; const N = WIZ.Q.length; i = Math.max(0, Math.min(N - 1, i)); WIZ.i = i;
+  WIZ.Q.forEach((q, k) => q.hidden = k !== i);
+  $("wizN").textContent = (i + 1) + " / " + N;
+  $("setupBox").querySelector(".wizbar i").style.width = ((i + 1) / N * 100) + "%";
+  $("wizPrev").style.visibility = i ? "visible" : "hidden";
+  const last = i === N - 1; $("wizNext").hidden = last; $("setupGo").hidden = !last;
+  if (last && !$("setupGo").dataset.wz) { $("setupGo").dataset.wz = 1; }
+  if (!locked0()) $("setupErr").textContent = "";
+  $("setupBox").scrollIntoView({ block: "start" });
+}
+const locked0 = () => [...document.querySelectorAll("input[name=freq]")].some(x => x.disabled);
+// 고르면 바로 다음 장으로 (나이·인바디는 직접 '다음')
+$("setupBox").addEventListener("change", e => {
+  if (!WIZ || e.target.type !== "radio") return;
+  const i = WIZ.i; setTimeout(() => { if (WIZ && WIZ.i === i && wizOk()) wizGo(i + 1); }, 280);
+});
+function ibModeOn() {
+  setupReset(); IBMODE = true;
+  const B = $("setupBox"); B.classList.add("ibmode");
+  const q = $("sW").closest(".q"); setupQs().forEach(x => x.hidden = x !== q); q.classList.add("ibq");
+  B.querySelector(":scope > p.hint").hidden = true;
+  $("setupTitle").textContent = "인바디 올리기"; $("hSub").textContent = "오늘 잰 인바디 결과를 적어 주세요";
+  // 지난 숫자는 칸에 미리 넣지 않아요 (사진만 바꾸고 예전 숫자가 그대로 저장되던 문제 2026-12-22)
+  [["sW", P.weight, "kg"], ["sM", P.smm, "kg"], ["sF", P.fat, "%"]].forEach(([id, v, u]) => { $(id).value = ""; $(id).placeholder = v ? "지난번 " + v + u : ""; });
+  $("setupGo").textContent = "인바디 저장하기"; $("setupErr").textContent = "";
+}
+$("sIbPrev").addEventListener("click", () => {
+  const u = $("sIbPrev").src; if (!u) return;
+  let g = $("ibDlg"); if (!g) { g = document.createElement("dialog"); g.id = "ibDlg"; document.body.appendChild(g); }
+  g.innerHTML = '<div class="mbar"><b>인바디 결과지 크게 보기</b><button type="button">닫기</button></div><div style="overflow:auto;max-height:80vh"><img alt="인바디 결과지" style="width:200%;display:block"></div>';
+  g.querySelector("img").src = u; g.querySelector("button").onclick = () => g.close(); g.showModal();
+});
+{ // 인바디 저장 전에 한 번 더 확인
+  const go = $("setupGo").onclick;
+  $("setupGo").onclick = ev => {
+    if (IBMODE) {
+      const w = +$("sW").value, err = $("setupErr");
+      if (!(w > 20 && w < 300)) { err.textContent = "결과지의 체중을 적어 주세요 (예: 72.5)"; $("sW").focus(); return; }
+      if (!(+$("sM").value > 5) || !(+$("sF").value > 1)) { err.textContent = "결과지의 골격근량과 체지방률도 적어 주세요"; (+$("sM").value > 5 ? $("sF") : $("sM")).focus(); return; }
+      const L = Array.isArray(R._ib) ? R._ib : [], last = L.at(-1) || { w: P.weight, fat: P.fat, smm: P.smm };
+      const cur = { w: $("sW").value, fat: $("sF").value, smm: $("sM").value };
+      // 인바디만 올릴 때는 다른 칸이 숨어 있어요. 비어 있는 칸은 지금 값(없으면 초보)으로 채워 둬요
+      if (!document.querySelector("input[name=exp]:checked")) setChip("exp", P.exp ?? "0");
+      if (+last.w && !ibDiff(last, cur) && !confirm("지난번과 숫자가 똑같아요.\n오늘 결과지의 숫자가 맞나요?")) return;
+    }
+    return go.call(this, ev);
+  };
+}
 function ibSetupShow() {
   $("ibPhotoBox").hidden = !ibOn(); if (!ibOn()) return;
   $("sIbDate").value = today; $("sIbDate").max = today; ibPhoto = null; $("sIbPrev").hidden = true; $("sIbPhoto").value = ""; $("sIbPhotoTxt").textContent = "📷 인바디 결과지 사진 넣기";
@@ -2283,7 +2438,7 @@ function ibRecord(prev, cur) {
 function ibSeries() {
   const L = (Array.isArray(R._ib) ? R._ib : []).filter(x => +x.w > 0);
   const pts = L.length ? L : +P.weight ? [{ d: String((R._p && R._p.at) || "").slice(0, 10) || pg.start || today, w: +P.weight, smm: P.smm, fat: P.fat }] : [];
-  return pts.map(x => { const w = +x.w, f = +x.fat || null, fk = f ? Math.round(w * f / 10) / 10 : null; return { d: x.d, ph: x.ph, w, fat: f, fk, lbm: fk != null ? Math.round((w - fk) * 10) / 10 : null }; });
+  return pts.map(x => { const w = +x.w, f = +x.fat || null, fk = f ? Math.round(w * f / 10) / 10 : null; return { d: x.d, ph: x.ph, w, fat: f, fk, lbm: fk != null ? Math.round((w - fk) * 10) / 10 : null, smm: +x.smm > 0 ? +x.smm : null }; });
 }
 function ibChart(S, k, unit, color) {
   const P2 = S.filter(x => x[k] != null); if (!P2.length) return "";
@@ -2302,9 +2457,9 @@ function ibChart(S, k, unit, color) {
 function ibPanel() {
   const S = ibSeries(); if (!S.length) return "";
   const up = ["벌크업", "린매스업"].includes(pg.member.goal);
-  const M = [["체중", "w", "kg", up ? 1 : -1, "#3b82f6"], ["체지방량", "fk", "kg", -1, "#ff6a1a"], ["체지방률", "fat", "%", -1, "#e8590c"], ["제지방량", "lbm", "kg", 1, "#2bb673"]];
+  const M = [["체중", "w", "kg", up ? 1 : -1, "#3b82f6"], ["체지방량", "fk", "kg", -1, "#ff6a1a"], ["체지방률", "fat", "%", -1, "#e8590c"], ["골격근량", "smm", "kg", 1, "#2bb673"]];
   const card = ([t, k, u, good, color]) => {
-    const P2 = S.filter(x => x[k] != null); if (!P2.length) return `<div class="ibc"><span>${t}</span><p class="hint">체지방률을 넣으면 보여요</p></div>`;
+    const P2 = S.filter(x => x[k] != null); if (!P2.length) return `<div class="ibc"><span>${t}</span><p class="hint">${k === "smm" ? "골격근량을" : "체지방률을"} 넣으면 보여요</p></div>`;
     const a = P2[0][k], b = P2.at(-1)[k], dlt = Math.round((b - a) * 10) / 10;
     const tone = P2.length < 2 || dlt === 0 ? "" : (dlt > 0) === (good > 0) ? "good" : "bad";
     return `<div class="ibc"><div class="row" style="justify-content:space-between;align-items:baseline"><span>${t}</span><b class="num">${fmt(b)}<small>${u}</small></b></div>
@@ -2314,15 +2469,15 @@ function ibPanel() {
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📈 인바디 변화</h2>${READONLY ? "" : `<button type="button" class="btn ghost" data-ibedit="1">＋ 인바디 올리기</button>`}</div>
     <p class="hint" style="margin:4px 0 0">${S.length > 1 ? S.length + "번 측정 · " + md(S[0].d) + " → " + md(S.at(-1).d) : "인바디를 새로 재고 '인바디 올리기'로 숫자와 사진을 넣으면, 올릴 때마다 그래프로 비교해 드려요."}</p>
     <div class="ibgrid">${M.map(card).join("")}</div>
-    <details class="fold"><summary>측정 기록 모두 보기</summary><div class="tbl"><table><tr><th>날짜</th><th>체중</th><th>체지방량</th><th>체지방률</th><th>제지방량</th><th></th></tr>
-      ${S.slice().reverse().map(x => `<tr><td class="num">${md(x.d)}</td><td class="num">${fmt(x.w)}kg</td><td class="num">${x.fk != null ? fmt(x.fk) + "kg" : "-"}</td><td class="num">${x.fat != null ? fmt(x.fat) + "%" : "-"}</td><td class="num">${x.lbm != null ? fmt(x.lbm) + "kg" : "-"}</td>
+    <details class="fold"><summary>측정 기록 모두 보기</summary><div class="tbl"><table><tr><th>날짜</th><th>체중</th><th>체지방량</th><th>체지방률</th><th>골격근량</th><th></th></tr>
+      ${S.slice().reverse().map(x => `<tr><td class="num">${md(x.d)}</td><td class="num">${fmt(x.w)}kg</td><td class="num">${x.fk != null ? fmt(x.fk) + "kg" : "-"}</td><td class="num">${x.fat != null ? fmt(x.fat) + "%" : "-"}</td><td class="num">${x.smm != null ? fmt(x.smm) + "kg" : "-"}</td>
         <td>${x.ph ? `<button type="button" class="btn ghost ibphbtn" data-ibph="${esc(x.d)}" aria-label="${md(x.d)} 인바디 사진 보기">📷</button>` : ""}</td></tr>`).join("")}</table></div>
-      <p class="hint" style="margin:6px 0 0">체지방량 = 체중 × 체지방률, 제지방량 = 체중 − 체지방량으로 계산했어요. 사진은 올린 휴대폰에서만 볼 수 있어요.</p></details>
+      <p class="hint" style="margin:6px 0 0">체지방량 = 체중 × 체지방률로 계산했어요. 사진은 올린 휴대폰에서만 볼 수 있어요.</p></details>
   </section>`;
 }
 document.addEventListener("click", ev => {
   const e1 = ev.target.closest && ev.target.closest("[data-ibedit]");
-  if (e1 && ibOn()) { showSetup(true); const b = $("ibPhotoBox"); if (b) setTimeout(() => $("sW").scrollIntoView({ block: "center" }), 50); return; }
+  if (e1 && ibOn()) { showSetup(true); ibModeOn(); const b = $("ibPhotoBox"); if (b) setTimeout(() => $("sW").scrollIntoView({ block: "center" }), 50); return; }
   const e2 = ev.target.closest && ev.target.closest("[data-ibph]"); if (!e2 || !ibOn()) return;
   ibGet(e2.dataset.ibph).then(u => {
     if (!u) { toast("사진은 올린 휴대폰에서만 볼 수 있어요"); return; }
@@ -2353,6 +2508,13 @@ const hrTip = () => pg.hr ? `<div class="hrtip"><b>💡 TIP</b><br>· <b>위·�
   · 가볍게 (유산소·준비운동): <b class="num">${pg.hr.easy}회</b><br>· 힘차게 (근력·인터벌): <b class="num">${pg.hr.hard}회</b><br>
   <span class="hint">운동 중 맥박이 최대 심박수에 가까우면 쉬어 주세요.</span></div>` : "";
 const bpDown = s => !!bpLevel(s).down;
+let BP_OPEN = false;
+function bpWrap(s) {
+  const h = bpHtml(s); if (!h || !simpleOn()) return h;
+  const b = (R[s.idx] && R[s.idx].bp) || {}, has = b.s && b.d;
+  return `<details class="bpfold" data-bpfold="1" ${BP_OPEN ? "open" : ""}><summary>🩺 ${has ? "혈압 " + esc(b.s) + "/" + esc(b.d) + " 적었어요" : "혈압 적기 (선택)"}</summary>${h}</details>`;
+}
+document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.bpfold) BP_OPEN = e.target.open; }, true);
 function bpHtml(s) {
   if (!bpOn() || READONLY) return "";
   const b = (R[s.idx] && R[s.idx].bp) || {}, L = bpLevel(s), dis = R[s.idx] && R[s.idx].done ? "disabled" : "";
@@ -2625,21 +2787,69 @@ function sessionCard(s, cells, isToday) {
       <span class="num hint">${S.done && S.at ? md(S.at) + " 완료" : s.date ? md(s.date) + "(" + s.day + ") 예정" : s.day + "요일"}</span></div>
     <p class="hint" style="margin:4px 0 0">${esc(s.load)} · 세트 사이 휴식 ${esc(s.rest)}</p>
     ${s.flag ? `<div class="flag">${esc(s.flag)}</div>` : ""}
-    ${isToday ? bpHtml(s) : ""}
+    ${isToday ? bpWrap(s) : ""}
     ${isToday ? lastMemoHtml(s) : ""}
     ${isToday && swapOn() && !doneToday() && !READONLY ? `<div class="swaptip">🔄 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러요. 비슷한 기구로 오늘만 바꿔 드려요.</div>` : ""}
     ${isToday ? `<details class="fold"><summary>준비운동 10분 보기</summary>${listHtml(s.warm)}</details>` : ""}
     <div style="margin-top:4px">${rowsHtml(s, cells, !S.done && !READONLY)}</div>
-    ${isToday ? `<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="${restSec(s.rest)}">시작</button></div>` : ""}
-    <div class="cardio">유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div>
-    ${isToday ? `<details class="fold"><summary>마무리 스트레칭 5분 보기</summary>${listHtml(s.cool)}</details>` : ""}
+    ${simpleOn() && isToday ? `<div class="finbox"><div class="cardio">🏃 유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div><details class="fold"><summary>마무리 스트레칭 5분 보기</summary>${listHtml(s.cool)}</details></div>` : simpleOn() ? `<div class="cardio">유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div>` : `    \${isToday ? \`<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">\${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="\${restSec(s.rest)}">시작</button></div>\` : ""}
+    <div class="cardio">유산소 \${s.cardio.min}분 · \${esc(s.cardio.set)}</div>
+    \${isToday ? \`<details class="fold"><summary>마무리 스트레칭 5분 보기</summary>\${listHtml(s.cool)}</details>\` : ""}
+`}
     ${memoHtml(s, isToday)}
-    <div class="row" style="margin-top:10px;justify-content:space-between">
-      <span class="hint">세트를 모두 해냈으면 체크, 못 했으면 비워 두세요.</span>
+    <div class="row ${simpleOn() ? "finrow" : ""}" style="margin-top:10px;justify-content:space-between">
+      ${simpleOn() ? "" : `<span class="hint">세트를 모두 해냈으면 체크, 못 했으면 비워 두세요.</span>`}
       ${S.done ? `<span class="row"><span class="done-tag">완료</span><button class="btn ghost" type="button" data-undo="${s.idx}">다시 고치기</button></span>` : READONLY ? `<span class="hint">기록만 볼 수 있어요</span>` : doneToday() ? `<span class="done-tag" style="background:var(--soft);color:var(--sub)">오늘 운동 완료 ✓ 다음 운동은 내일부터</span>` : `<button class="btn" type="button" data-finish="${s.idx}">운동 마침</button>`}
     </div></section>`;
 }
 
+// 2026-12-22 원장님 요청: 화면 간단하게. 원장님 일지에서 먼저 (모두에게 열 때: const simpleOn = () => PREVIEW;)
+const simpleOn = () => bossOn();
+let SESS_SEL = null;
+function progAttUpdate() {
+  const P = $("progPanel"); if (!P) return;
+  let box = $("progAtt");
+  const on = simpleOn() && !READONLY && pg;
+  P.classList.toggle("simple", !!on);
+  const bar = $("progBar").parentNode; bar.querySelectorAll(".gm").forEach(x => x.remove());
+  if (!on) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "progAtt"; bar.after(box); }
+  const ms = monthState(), pct = Math.round(ms.rate * 100), goal = Math.round(THRESH * 100), need = Math.max(0, Math.ceil(THRESH * ms.total) - ms.done), ok = pct >= goal;
+  bar.insertAdjacentHTML("beforeend", `<span class="gm" style="left:${goal}%"><span>목표 ${goal}%</span></span>`);
+  const wk = pg.weeks.map((w, i) => pg.sessions.filter(s => s.week === i + 1).map(s => !!(R[s.idx] && R[s.idx].done)));
+  box.innerHTML = `<div class="patt"><span class="hint">${pg.month}개월차 출석률</span><span class="pct">${pct}%</span></div>
+    <div class="pwk" aria-label="주별 출석">${wk.map((L, i) => `<div>${i + 1}주<i>${L.map(d => `<b class="${d ? "on" : ""}"></b>`).join("")}</i></div>`).join("")}</div>
+    <div class="ppt">${ok ? "🎉 목표 달성! 다음 달에 PT를 받아볼 수 있어요" : "🎁 " + need + "번만 더 오면 목표 " + goal + "% · 달성하면 다음 달 PT 체험"}</div>`;
+}
+function weightSimple(cells, cur) {
+  const exs = []; pg.sessions.forEach(s => s.ex.forEach(e => { if (!e.core && !exs.find(x => x.id === e.id)) exs.push(e); }));
+  const rows = exs.map(e => {
+    const v = pg.sessions.filter(s => R[s.idx] && R[s.idx].done && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].w !== undefined && R[s.idx].ex[e.id].w !== "").map(s => +R[s.idx].ex[e.id].w);
+    if (!v.length) return null;
+    const a = v[0], b = v[v.length - 1], d = Math.round((b - a) * 10) / 10, U = uOf(e.id);
+    return { d, h: `<div class="wr"><b>${esc(e.n)}</b><span class="v">${v.length > 1 && a !== b ? fmt(a) + " → " : ""}${fmt(b)}${U}</span><em class="${d > 0 ? "up" : ""}">${d > 0 ? "▲ " + fmt(d) + U : v.length > 1 ? "유지" : "첫 기록"}</em></div>` };
+  }).filter(Boolean).sort((x, y) => y.d - x.d).map(x => x.h);
+  const MAX = 5, more = rows.length > MAX ? `<details><summary>나머지 ${rows.length - MAX}개 더 보기</summary>${rows.slice(MAX).join("")}</details>` : "";
+  return `<section class="panel wchg"><h2 style="margin:0 0 4px">무게 변화</h2>${rows.length ? `<p class="hint" style="margin:0 0 4px">처음 무게 → 지금 무게</p>${rows.slice(0, MAX).join("")}${more}` : `<p class="hint" style="margin:0">운동을 마치면 기구별로 무게가 얼마나 늘었는지 여기에 보여요.</p>`}</section>`;
+}
+function sessGrid(cells, cur) {
+  let h = `<section class="panel sgrid"><h2 style="margin:0 0 6px">전체 회차</h2>`;
+  pg.weeks.forEach((w, i) => {
+    const ss = pg.sessions.filter(s => s.week === i + 1); if (!ss.length) return;
+    h += `<div class="wkr"><span>${i + 1}주</span><div>${ss.map(s => { const S = R[s.idx] || {}, isC = cur && cur.idx === s.idx; return `<button type="button" class="sc${S.done ? " done" : ""}${isC ? " cur" : ""}${SESS_SEL === s.idx ? " sel" : ""}" data-sess="${s.idx}" aria-label="${s.idx}회차 ${esc(s.title)} ${S.done ? "완료" : isC ? "오늘" : "예정"}">${S.done ? "✓" : s.idx}<small>${S.done && S.at ? md(S.at) : s.date ? md(s.date) : ""}</small></button>`; }).join("")}</div></div>`;
+  });
+  h += `<p class="leg">노란 동그라미는 끝낸 회차, 테두리는 오늘 할 회차예요. 누르면 그날 운동이 보여요.</p>`;
+  const sel = SESS_SEL && pg.sessions.find(s => s.idx === SESS_SEL);
+  if (sel && !(cur && cur.idx === sel.idx)) h += `<div style="margin-top:10px">${sessionCard(sel, cells[sel.idx], false)}</div>`;
+  return h + `</section>`;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-sess]"); if (!b) return;
+  const i = +b.dataset.sess, cur = current();
+  if (cur && cur.idx === i) { SESS_SEL = null; render(); const t = document.querySelector(".panel.today"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  SESS_SEL = SESS_SEL === i ? null : i; render();
+  const nb = document.querySelector('[data-sess="' + i + '"]'); if (nb) nb.focus({ preventScroll: true });
+});
 function render() {
   TRIO_PROGRAM.applySwaps(pg, R);
   const cells = plan(), cur = current(), ld = lastDone();
@@ -2648,6 +2858,8 @@ function render() {
   $("progText").textContent = doneN + " / " + pg.sessions.length + "회 완료";
   $("progBar").style.width = (doneN / pg.sessions.length * 100) + "%";
   $("nextText").textContent = cur ? "다음: " + cur.idx + "회차 " + cur.title : pg.month + "개월차 완주!";
+  progAttUpdate();
+  document.documentElement.classList.toggle("sui", simpleOn());
   let h = "";
   // 오래 쉬었을 때 한 줄 안내 (체험판에서는 날짜를 따지지 않음)
   if (!DEMO && cur) {
@@ -2670,11 +2882,12 @@ function render() {
   // 2026-12-16 오늘 할 운동을 맨 위로 (출석률·레벨은 그 아래)
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
   if (cur) h += sessionCard(cur, cells[cur.idx], true);
-  if (!READONLY) h += attendPanel();
+  if (!READONLY && !simpleOn()) h += attendPanel();
   h += bodyPanel();
   if (ibOn()) h += ibPanel(); // 오늘 운동 아래
   if (dietOn() && !homeOn()) h += dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
 
+  if (simpleOn()) { h += weightSimple(cells, cur) + sessGrid(cells, cur); } else {
   // 무게 변화표
   const hasW = id => pg.sessions.some(s => { const r = R[s.idx] && R[s.idx].ex && R[s.idx].ex[id]; return r && r.w !== undefined && r.w !== ""; });
   const exs = []; pg.sessions.forEach(s => s.ex.forEach(e => { if (!e.core && (e.eq !== "body" || hasW(e.id)) && !exs.find(x => x.id === e.id)) exs.push(e); }));
@@ -2699,6 +2912,7 @@ function render() {
       <div style="margin-top:8px">${sessionCard(s, cells[s.idx], false)}</div></details>`;
   });
   h += `</div>`;
+  }
   if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + dietPanel() : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
   $("out").innerHTML = h;
   drawRoutine();
