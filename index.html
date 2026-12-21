@@ -2051,7 +2051,9 @@ document.addEventListener("click", ev => {
 // 화면 이동은 주소(#회원 코드)를 바꾸지 않고 history.state 로만 해요. 휴대폰 뒤로 가기를 누르면 첫 화면으로 돌아와요.
 const homeOn = () => newOn();
 // 2026-12-17 스쿼트 자세 체크(squat.html): 원장님 일지에서 먼저. 모두에게 열 때: const squatOn = () => homeOn();
-const squatOn = () => homeOn() && bossOn();
+// 2026-12-21 원장님 요청: 직원 3명(김지웅·이마로·강수연)도 자세분석을 써 보고 피드백
+const POSE_STAFF = ["김지웅", "이마로", "강수연"];
+const squatOn = () => homeOn() && (bossOn() || (!!fromLink && POSE_STAFF.includes(fromLink.name)));
 let VIEW = "home";
 const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
 function goView(v, push) {
