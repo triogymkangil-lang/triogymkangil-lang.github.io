@@ -597,7 +597,21 @@ async function run() {
 }
 function stopRun() { running = false; $("pickL").style.pointerEvents = ""; }
 $("play").onclick = () => { if (running) stopRun(); else run(); };
+// 2026-12-21: 한 영상 안에서는 재는 쪽(왼쪽/오른쪽)을 하나로 고정해요. 장면마다 바뀌면 점선이 양쪽 다리를 오가며 튀고 점수도 흔들려요
+function lockSide() {
+  if (SIDE !== "auto") return;
+  const fs = frames.filter(f => f.p); if (!fs.length) return;
+  const sd = fs.filter(f => f.side).length * 2 >= fs.length ? 1 : 0, J = JOINT[EX[EXK].j], ids = sd ? J.R : J.L, b = [];
+  for (const f of frames) {
+    if (!f.p) continue; f.side = sd;
+    if (legEx() && legLost(f.p, sd)) { f.lost = 1; f.a = null; continue; } delete f.lost;
+    const use = ids.map(i => f.p[i]); if (Math.min(...use.map(vis)) < MINVIS) { f.a = null; continue; }
+    const a = angle(...use); if (a == null) { f.a = null; continue; }
+    b.push(a); if (b.length > 5) b.shift(); f.a = [...b].sort((x, y) => x - y)[b.length >> 1];
+  }
+}
 function finished() {
+  lockSide();
   setTimeout(renderResult, 0);
   const T = autoTh();
   if (T) { TH = T; THSRC = "자동"; reps = recount(T); count = reps.length; $("cnt").textContent = count; showReps(); }
