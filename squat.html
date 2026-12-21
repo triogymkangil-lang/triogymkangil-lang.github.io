@@ -299,7 +299,7 @@ details.flat{border:0;padding:0}details.flat summary{color:var(--sub);font-weigh
       </details>
     </div>
     <div class="card" id="mvBox" hidden>
-      <h3 class="ctl">반복 분석 <span class="beta">시험판</span></h3>
+      <h3 class="ctl">반복 분석</h3>
       <p class="hint">회마다 관절 각도, 속도, 자세가 끝까지 유지됐는지 봐요.</p>
       <h4 class="mvh">회마다 관절 각도와 속도</h4>
       <div class="mvt" id="mvTable"></div>
@@ -782,7 +782,7 @@ $("pain").onclick = () => {
 
 // ---------- 종목·기준 각도
 const CARD = { squat: ["바벨 스쿼트", "백스쿼트", 0], bench: ["벤치프레스", "바벨 벤치", 1], ohp: ["OHP", "오버헤드 프레스", 1], dead: ["데드리프트", "컨벤셔널", 1], pullup: ["풀업", "턱걸이", 1] };
-$("exs").innerHTML = Object.entries(CARD).map(([k, c]) => `<button type="button" data-ex="${k}" aria-pressed="false">${c[0]}${c[2] ? '<span class="beta">베타</span>' : ""}<small>${c[1]}</small></button>`).join("");
+$("exs").innerHTML = Object.entries(CARD).map(([k, c]) => `<button type="button" data-ex="${k}" aria-pressed="false">${c[0]}<small>${c[1]}</small></button>`).join("");
 function setEx(k, keepCount) {
   if (EX[k].j !== "elbow" && MODEL !== "heavy") { if (lm) pickModel("heavy"); else { MODEL = "heavy"; $("mLite").setAttribute("aria-pressed", false); $("mHeavy").setAttribute("aria-pressed", true); } }
   $("mHint").textContent = EX[k].j !== "elbow" ? "하체 운동은 다리가 바벨·랙에 가려지기 쉬워서 정밀하게로 분석해요. 빠르게는 다리 점을 자주 놓쳐요." : "";
