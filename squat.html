@@ -635,12 +635,17 @@ function angle(a, b, c) {
 }
 const vis = p => p ? (p.visibility ?? 1) : 0;
 
+// 2026-12-21: 장면을 넘긴 직후 그 장면을 한 번 읽어서, AI가 완전히 준비된 장면을 보게 해요 (안 하면 같은 영상도 돌릴 때마다 결과가 달라져요)
+const syncC = document.createElement("canvas"); syncC.width = 24; syncC.height = 40;
+const syncG = syncC.getContext("2d", { willReadFrequently: true });
+function syncFrame() { try { syncG.drawImage(vid, 0, 0, 24, 40); syncG.getImageData(0, 0, 24, 40); } catch (e) {} }
 function step(ft) {
   const T = ft ?? vid.currentTime;
   if (!lm || busy || vid.readyState < 2 || T === lastT) return;
   busy = true;
   try {
     lastTs = Math.max(lastTs + 1, Math.round(T * 1000) + 1); // 영상 시간 기준: 몇 번을 돌려도 같은 결과
+    syncFrame();
     const r = lm.detectForVideo(vid, lastTs); let p = r.landmarks && r.landmarks[0];
     if (lmImg && legEx() && (!p || (legLost(p, 0) && legLost(p, 1)))) { // 추적이 다리를 놓쳤으면 이 장면만 처음부터 다시 찾아요
       const q = refind(); if (q) p = q;
