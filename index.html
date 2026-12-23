@@ -2881,9 +2881,9 @@ function sessionCard(s, cells, isToday) {
     ${isToday && swapOn() && !doneToday() && !READONLY ? `<div class="swaptip">🔄 기구를 다른 분이 쓰고 있으면 사진 아래 <b>교체</b>를 눌러요. 비슷한 기구로 오늘만 바꿔 드려요.</div>` : ""}
     ${isToday ? `<details class="fold"><summary>준비운동 10분 보기</summary>${listHtml(s.warm)}</details>` : ""}
     <div style="margin-top:4px">${rowsHtml(s, cells, !S.done && !READONLY)}</div>
-    ${simpleOn() && isToday ? `<div class="finbox"><div class="cardio">🏃 유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div><details class="fold"><summary>마무리 스트레칭 5분 보기</summary>${listHtml(s.cool)}</details></div>` : simpleOn() ? `<div class="cardio">유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div>` : `    \${isToday ? \`<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">\${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="\${restSec(s.rest)}">시작</button></div>\` : ""}
-    <div class="cardio">유산소 \${s.cardio.min}분 · \${esc(s.cardio.set)}</div>
-    \${isToday ? \`<details class="fold"><summary>마무리 스트레칭 5분 보기</summary>\${listHtml(s.cool)}</details>\` : ""}
+    ${simpleOn() && isToday ? `<div class="finbox"><div class="cardio">🏃 유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div><details class="fold"><summary>마무리 스트레칭 5분 보기</summary>${listHtml(s.cool)}</details></div>` : simpleOn() ? `<div class="cardio">유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div>` : `    ${isToday ? `<div class="timer"><span class="hint">휴식</span><span class="t" id="tm">${restSec(s.rest)}초</span><button class="btn ghost" type="button" id="tmBtn" data-sec="${restSec(s.rest)}">시작</button></div>` : ""}
+    <div class="cardio">유산소 ${s.cardio.min}분 · ${esc(s.cardio.set)}</div>
+    ${isToday ? `<details class="fold"><summary>마무리 스트레칭 5분 보기</summary>${listHtml(s.cool)}</details>` : ""}
 `}
     ${memoHtml(s, isToday)}
     <div class="row ${simpleOn() ? "finrow" : ""}" style="margin-top:10px;justify-content:space-between">
