@@ -1843,6 +1843,7 @@ let READONLY = null; // 회원권 만료 후 3개월: {end, until} — 기록만
 let pg = null, R = {}, openIdx = null, mem = {}, timer = null, saveT = null;
 // 회원이 직접 고른 정보는 기록 안의 R._p 에 저장돼요 (센터 시트에도 같이 올라가요)
 const PROF = ["sex", "age", "height", "weight", "smm", "fat", "freq", "goal", "exp", "month", "start"];
+const LATE_DAYS = 28; // 한 달이 끝난 뒤 이만큼 더 지나도 70%를 못 채우면 "상담 필요"
 const THRESH = 0.7; // 다음 달 프로그램을 여는 출석 기준 (계획한 회차의 70%)
 const applyProfile = p => { if (p) PROF.forEach(k => { if (p[k] !== undefined && p[k] !== "" && p[k] !== null) P[k] = p[k]; }); };
 const myCode = () => pg ? TRIO_PROGRAM.logCode(Object.assign({}, pg.member), pg.start) : String(CODE_IN).replace(/^[#?]?(m=)?/, "");
@@ -1867,7 +1868,7 @@ function pushServer() {
   const ms = monthState();
   const meta = { name: m.name, start: pg.start, freq: m.freq, goal: m.goal, month: pg.month, rate: Math.round(ms.rate * 100), status: ms.status, done: doneS.length, total: pg.sessions.length, lastAt: doneS.length ? (R[doneS.at(-1).idx].at || "") : "",
     p: { sex: m.sex, age: m.age || "", exp: m.exp || "", height: m.height || "", weight: m.weight || "", smm: m.smm || "", fat: m.fat || "" }, pAt: R._p ? R._p.at || "" : "" };
-  srv.save(myCode(), R, flat, meta).then(() => sync("센터에 저장됨 ✓"), err => isMoved(err) ? blocked("moved") : isBlocked(err) ? blocked() : /readonly/.test(String(err && err.message || err)) ? (READONLY = READONLY || { end: "", until: "" }, render()) : sync("연결이 안 돼서 휴대폰에 임시 저장했어요"));
+  srv.save(myCode(), R, flat, meta).then(() => sync("센터에 저장됨 ✓"), err => isMoved(err) ? blocked("moved") : isExpired(err) ? blocked("expired") : sync("연결이 안 돼서 휴대폰에 임시 저장했어요"));
 }
 const doneCount = X => Object.values(X || {}).filter(v => v && v.done).length;
 function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -1934,7 +1935,11 @@ function monthState() {
   const total = pg.sessions.length, done = pg.sessions.filter(s => R[s.idx] && R[s.idx].done).length, rate = total ? done / total : 0;
   const over = done >= total || (!!pg.end && today > pg.end);
   const unlock = rate >= THRESH || (R._p && +R._p.unlock === pg.month);
-  return { total, done, rate, over, unlock, status: !over ? "진행 중" : unlock ? (rate >= THRESH ? "완주" : "상담 후 다음 달 열림") : "상담 필요" };
+  const need = Math.max(0, Math.ceil(THRESH * total) - done);
+  // late: 기간이 끝난 뒤에 이어서 채우는 중(또는 채운) 달 → 다음 달은 열리지만 '이번 달 출석 목표' 선물 안내는 하지 않아요
+  const late = !!pg.end && today > pg.end && pg.sessions.filter(s => R[s.idx] && R[s.idx].done && String(R[s.idx].at || "").slice(0, 10) <= pg.end).length / (total || 1) < THRESH;
+  const consult = over && !unlock && !!pg.end && dayDiff(today, pg.end) >= LATE_DAYS;
+  return { total, done, rate, over, unlock, need, late, consult, status: !over ? "진행 중" : unlock ? (rate >= THRESH ? "완주" : "상담 후 다음 달 열림") : consult ? "상담 필요" : "이어서 채우는 중" };
 }
 // 기구별 마지막 무게 (다음 달로 넘겨줌)
 function lastWeights() {
@@ -1954,8 +1959,14 @@ function startNextMonth() {
 // 일지 완성 전까지 잠시 닫아 둔 회원 (2026-11-29 원장님 지시). 기록은 지우지 않아요.
 // ⚠️ 공개되는 파일이라 이 목록에 새 값을 넣지 마세요.
 const PREP_CLOSED = ["5gsg7yu4ocsu", "irtnsqpjgia1", "vh8sak4zwtbu", "ppa2o5z2rkf1"];
+// 2026-12-28 원장님 결정: 회원권이 끝나면 바로 앱 전체를 잠가요 (예전: 3개월 동안 기록 보기). 휴대폰·센터 기록은 지우지 않아요
+let PASS_END = "";
+const lockKey = () => key() + "_locked";
+const lockSet = v => { try { v ? localStorage.setItem(lockKey(), PASS_END || "1") : localStorage.removeItem(lockKey()); } catch (e) {} };
+const lockGet = () => { try { return localStorage.getItem(lockKey()) || ""; } catch (e) { return ""; } };
 function blocked(prep) {
   xmasOff();
+  if (prep === "expired") lockSet(true);
   clearTimeout(saveT);
   if (!prep) try { localStorage.removeItem(key()); } catch (e) {}
   R = {}; mem = {}; pg = null;
@@ -1964,13 +1975,22 @@ function blocked(prep) {
   $("hSub").textContent = "운동 일지";
   $("out").hidden = false;
   $("out").innerHTML = prep === "trial" ? `<section class="panel today"><h2 style="margin:0">체험 기간이 끝났어요</h2>
-    <p class="sub">${+TRIAL_END.slice(5, 7)}월 ${+TRIAL_END.slice(8, 10)}일까지 쓸 수 있는 링크였어요. 써 주셔서 감사해요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요. 적어 주신 기록은 지우지 않았어요.</p></section>` : prep === "moved" ? `<section class="panel today"><h2 style="margin:0">새 링크로 열어 주세요</h2>
+    <p class="sub">${+TRIAL_END.slice(5, 7)}월 ${+TRIAL_END.slice(8, 10)}일까지 쓸 수 있는 링크였어요. 써 주셔서 감사해요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요. 적어 주신 기록은 지우지 않았어요.</p></section>` : prep === "expired" ? `<section class="panel today"><h2 style="margin:0">🔒 회원권이 끝났어요</h2>
+    <p class="sub">${/^\d{4}-/.test(PASS_END) ? md(PASS_END) + "에 회원권이 끝나서 " : ""}지금은 앱을 쓸 수 없어요. 그동안의 운동 기록은 잘 보관하고 있어요. 다시 등록하시면 하던 곳부터 이어서 하실 수 있어요.</p>
+    <p class="hint" style="margin:0 0 12px">이미 다시 등록하셨다면 다음 날 자동으로 열려요. 급하시면 인포데스크에 말씀해 주세요.</p>
+    <button type="button" class="btn bigbtn" onclick="location.reload()">다시 확인하기</button></section>` : prep === "moved" ? `<section class="panel today"><h2 style="margin:0">새 링크로 열어 주세요</h2>
     <p class="sub">안전하게 쓰실 수 있도록 일지 링크를 바꿨어요. 트리오짐에서 보내드린 새 링크로 열어 주세요. 새 링크를 아직 못 받으셨다면 인포데스크에 말씀해 주세요. 이 휴대폰에 저장된 기록은 지우지 않았어요.</p></section>` : prep ? `<section class="panel today"><h2 style="margin:0">운동 일지를 더 좋게 다듬고 있어요</h2>
     <p class="sub">지금은 잠시 닫아 두었어요. 완성되면 트리오짐에서 다시 안내해 드릴게요. 궁금한 점은 인포데스크에 편하게 물어봐 주세요.</p></section>` : `<section class="panel today"><h2 style="margin:0">회원권이 끝난 지 3개월이 지나 일지를 열 수 없어요</h2>
     <p class="sub">회원권을 다시 등록하시면 그동안의 기록과 함께 이어서 쓰실 수 있어요. 인포데스크에 편하게 문의해 주세요.</p></section>`;
 }
 const isMoved = x => !!x && /moved/.test(String(x.error || x.message || x));   // 키가 바뀐 예전 링크 (휴대폰 기록은 지우지 않음)
-const isBlocked = x => !!x && (x.blocked || /blocked/.test(String(x.message || x.error || x)));
+const isExpired = x => { if (x && x.passEnd) PASS_END = x.passEnd; return !!x && (x.blocked || x.readonly || /blocked|readonly/.test(String(x.message || x.error || x))); };
+// 앱을 켜 둔 채 회원권이 끝난 경우: 다시 볼 때 한 시간에 한 번 확인해요
+let passAt = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !SERVER || !pg || window.TRIO_BLOCKED || Date.now() - passAt < 36e5) return;
+  passAt = Date.now(); srv.load(myCode()).then(r => { if (isExpired(r)) blocked("expired"); }, e => { if (isExpired(e)) blocked("expired"); });
+});
 // ---------- 내 몸 변화 (운동할수록 캐릭터가 근육질로 바뀌어요) ----------
 const LEVELS = [
   { at: 0, n: "시작", d: "첫 운동을 마치면 몸이 바뀌기 시작해요" },
@@ -2079,7 +2099,7 @@ function attendPanel() {
     <div class="goal" role="img" aria-label="출석률 ${pct}%, 목표 ${goal}%"><i style="width:${Math.min(100, pct)}%"></i><div class="mark" style="left:${goal}%"><span>목표 ${goal}%</span></div></div>
     <span class="hint num">${ms.done} / ${ms.total}회 운동 · ${ok ? "목표 달성!" : "목표까지 " + need + "번 남았어요"}</span>
     <div class="wk">${wk.map((x, i) => `<div><span class="num">${x.d}/${x.t}</span><b class="${x.t && x.d >= x.t ? "full" : ""}" style="height:${x.t ? Math.max(4, Math.round(x.d / x.t * 46)) : 4}px"></b>${i + 1}주</div>`).join("")}</div>
-    <div class="pt">${ok ? "🎉 출석률을 달성했어요! 다음 달에 PT를 받아볼 수 있어요. 인포데스크에 말씀해 주세요." : "🎁 이번 달 출석률 " + goal + "%를 달성하면 다음 달에 PT를 받아볼 수 있어요!"}</div>
+    <div class="pt">${ms.late ? (ok ? "🎉 다 채웠어요! " + (pg.month + 1) + "개월차를 시작할 수 있어요." : "💪 " + need + "번만 더 하면 " + (pg.month + 1) + "개월차가 열려요!") : ok ? "🎉 출석률을 달성했어요! 다음 달에 PT를 받아볼 수 있어요. 인포데스크에 말씀해 주세요." : "🎁 이번 달 출석률 " + goal + "%를 달성하면 다음 달에 PT를 받아볼 수 있어요!"}</div>
   </section>`;
 }
 function bodyPanel() {
@@ -2268,7 +2288,7 @@ document.addEventListener("click", ev => {
 const backBar = t => `<div class="vback"><button type="button" class="btn ghost" data-view="home">← 처음 화면</button><b>${esc(t)}</b></div>`;
 function homeHtml(cur) {
   const d = dietOn() ? dietNow() : null, ms = monthState();
-  const work = READONLY ? "회원권이 끝나서 기록만 볼 수 있어요" : ms.over && !DEMO ? pg.month + "개월차가 끝났어요 · 다음 달 안내 보기" : cur ? "오늘: " + cur.idx + "회차 " + cur.title + (doneToday() ? " · 오늘 운동 완료 ✓" : "") : pg.month + "개월차 완주!";
+  const work = READONLY ? "회원권이 끝나서 기록만 볼 수 있어요" : ms.over && !DEMO ? (ms.unlock ? pg.month + "개월차가 끝났어요 · 다음 달 시작하기" : ms.need + "번만 더 하면 " + (pg.month + 1) + "개월차가 열려요!") : cur ? "오늘: " + cur.idx + "회차 " + cur.title + (doneToday() ? " · 오늘 운동 완료 ✓" : "") : pg.month + "개월차 완주!";
   const card = (v, icon, tag, title, desc, now, cls) => `<button type="button" class="hcard ${cls}" data-view="${v}">
       <span class="hicon" aria-hidden="true">${icon}</span>
       <span class="htxt"><span class="htag">${tag}</span><b>${title}</b><span class="hdesc">${desc}</span>${now ? `<span class="hnow">${esc(now)}</span>` : ""}</span>
@@ -2278,7 +2298,7 @@ function homeHtml(cur) {
     ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "운동친구", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "운동친구", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
-    ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html" target="_blank" rel="noopener">
+    ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html${SERVER ? "#m=" + esc(myCode()) : ""}" target="_blank" rel="noopener">
       <span class="hicon" aria-hidden="true">📹</span>
       <span class="htxt"><span class="htag">자세교정</span><b>AI PT 자세분석</b><span class="hdesc">스쿼트·벤치·OHP·데드·풀업 · 회마다 점수와 고칠 점</span></span>
       <span class="harrow" aria-hidden="true">→</span></a>` : ""}
@@ -2352,15 +2372,15 @@ function boot() {
   $("out").innerHTML = `<div class="panel hint">불러오는 중…</div>`;
   srv.load(myCode()).then(res => {
     if (isMoved(res)) return blocked("moved");
-    if (isBlocked(res)) return blocked();
-    if (res && res.readonly) READONLY = { end: res.passEnd || "", until: res.until || "" };
+    if (isExpired(res)) return blocked("expired");
+    lockSet(false);
     const S = res && res.R ? res.R : null;
     let push = false;
     if (S && doneCount(S) >= doneCount(R) && (S._p || !R._p)) { R = S; try { localStorage.setItem(key(), JSON.stringify(R)); } catch (e) {} }
     else if (doneCount(R) > 0 || R._p) push = true;   // 휴대폰에만 있던 기록을 센터로 올림
     ready(); sync("센터와 연결됨 ✓");
     if (push && pg) pushServer();
-  }, err => { if (isMoved(err)) return blocked("moved"); if (isBlocked(err)) return blocked(); ready(); sync("센터 연결이 안 돼요. 휴대폰에 임시 저장해요"); });
+  }, err => { if (isMoved(err)) return blocked("moved"); if (isExpired(err)) return blocked("expired"); if (lockGet()) { PASS_END = lockGet(); return blocked("expired"); } ready(); sync("센터 연결이 안 돼요. 휴대폰에 임시 저장해요"); });
 }
 function ready() {
   applyProfile(R._p);
@@ -3001,7 +3021,7 @@ function progAttUpdate() {
     $("progText").innerHTML = `이번 주 ${wd} / ${W.length}회<small>이번 달 ${ms.done}/${ms.total}</small>`; }
   box.innerHTML = `<div class="patt"><span class="hint">${pg.month}개월차 출석률</span><span class="pct">${pct}%</span></div>
     <div class="pwk" aria-label="주별 출석">${wk.map((L, i) => `<div>${i + 1}주<i>${L.map(c => `<b class="${c}"></b>`).join("")}</i></div>`).join("")}</div>
-    ${ok ? "" : `<div class="pleg"><b></b>깜박이는 점 = 목표까지 남은 운동 ${need}번</div>`}<div class="ppt">${ok ? "🎉 목표 달성! 다음 달에 PT를 받아볼 수 있어요" : "🎁 " + need + "번만 더 오면 목표 " + goal + "% · 달성하면 다음 달 PT 체험"}</div>`;
+    ${ok ? "" : `<div class="pleg"><b></b>깜박이는 점 = 목표까지 남은 운동 ${need}번</div>`}<div class="ppt">${ms.late ? (ok ? "🎉 다 채웠어요! " + (pg.month + 1) + "개월차를 시작할 수 있어요" : "💪 " + need + "번만 더 하면 " + (pg.month + 1) + "개월차가 열려요") : ok ? "🎉 목표 달성! 다음 달에 PT를 받아볼 수 있어요" : "🎁 " + need + "번만 더 오면 목표 " + goal + "% · 달성하면 다음 달 PT 체험"}</div>`;
 }
 function weightSimple(cells, cur) {
   const exs = []; pg.sessions.forEach(s => s.ex.forEach(e => { if (!e.core && !exs.find(x => x.id === e.id)) exs.push(e); }));
@@ -3057,9 +3077,9 @@ function render() {
       <p class="sub">출석률 ${pct}% (${ms.done}/${ms.total}회). 다음 달 프로그램을 시작할 수 있어요. 지난달 무게를 이어서 쓰고, 기구도 새로 바뀌어요.</p>
       <p class="hint" style="margin:0">시작하기 전에 인바디를 다시 재면 목적과 식단도 새로 맞춰 드려요. 인포데스크에 말씀해 주세요.</p>
       <button class="btn bigbtn" type="button" data-next="1" style="margin-top:10px">${nm}개월차 시작하기</button></section>`;
-    else h += `<section class="panel today"><h2 style="margin:0">${pg.month}개월차가 끝났어요</h2>
-      <p class="sub">출석률 ${pct}% (${ms.done}/${ms.total}회)예요. 다음 달 프로그램은 출석 ${Math.round(THRESH * 100)}% 이상일 때 열려요.</p>
-      <p class="hint" style="margin:0">센터에 알려 드렸어요. 인포데스크에서 운동 시간과 횟수를 같이 맞춰 보는 상담을 도와드릴게요. 상담 뒤에 다음 달을 열어 드려요.</p></section>`;
+    else h += `<section class="panel today"><h2 style="margin:0">${ms.need}번만 더 하면 ${nm}개월차가 열려요!</h2>
+      <p class="sub">지금까지 ${ms.total}번 중 ${ms.done}번 하셨어요. 처음부터 다시 하지 않아도 돼요. 아래 운동을 이어서 하고 <b>「운동 마침」</b>을 누르면 채워져요.</p>
+      <p class="hint" style="margin:0">${ms.consult ? "운동 횟수가 부담되셨다면 인포데스크에 말씀해 주세요. 나에게 맞는 횟수로 같이 맞춰 드릴게요." : "다치셨거나 사정이 있으셨다면 인포데스크에 편하게 말씀해 주세요."}</p></section>`;
   }
   // 2026-12-16 오늘 할 운동을 맨 위로 (출석률·레벨은 그 아래)
   if (pg.pro && !READONLY) h += `<section class="panel" id="routineBox"></section>`;
