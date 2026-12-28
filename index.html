@@ -480,6 +480,13 @@
   .xmas .body svg,.xmas .celebrate svg{overflow:visible}
   @media (prefers-reduced-motion: reduce){.xlights circle{animation:none} .xflake{display:none}}
   /* 크리스마스 꾸미기 끝 */
+  /* 새해 해돋이 (html에 ny가 붙었을 때만) */
+  .ny header,.lux.ny:not(.xmas) header{display:flex;flex-direction:column;min-height:clamp(480px,92vw,640px);padding:24px 20px 20px;border:0;border-radius:22px;overflow:hidden;background:#2a1a3c var(--nyimg) center bottom/cover no-repeat;color:#fff;text-shadow:0 1px 10px rgba(12,10,34,.65)}
+  .ny header .eyebrow{color:#ffd98a} .ny header .sub,.lux.ny header .sub{color:#f2e6ea}
+  .nywish{margin-top:auto;text-align:center;text-shadow:0 1px 3px rgba(20,6,18,.95),0 0 16px rgba(20,6,18,.85)}
+  .nywish .y{display:block;font:900 18px/1.3 "Noto Serif KR",serif;color:#ffe9b5;letter-spacing:.04em}
+  .nywish .w{display:block;margin-top:6px;font:900 21px/1.45 "Noto Serif KR",serif;color:#fff;word-break:keep-all}
+  .nywish .f{display:block;margin-top:6px;font-size:13.5px;color:#fbeee0}
 </style>
 </head>
 <body>
@@ -3274,9 +3281,9 @@ $("simMiss").onclick = () => { const c = current(); if (c) { simulate(c.idx, tru
 $("simWeek").onclick = () => { const c = current(); if (!c) return; pg.sessions.filter(s => s.week === c.week && !(R[s.idx] && R[s.idx].done)).forEach(s => simulate(s.idx, false)); toast(c.week + "주를 모두 완료했어요"); };
 $("simReset").onclick = () => { R = {}; save(); render(); toast("기록을 모두 지웠어요"); };
 $("apply").onclick = () => { ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => P[k] = $(k).value); build(); };
-// ---------- 크리스마스 꾸미기 (2026-12-01 ~ 12-31, 1월 1일이 되면 저절로 원래 화면) ----------
+// ---------- 크리스마스 꾸미기 (2026-12-01 ~ 12-27, 그 뒤는 새해 해돋이) ----------
 // 원장님 확인 전이라 원장님 일지에서만 보여요. 모두에게 열 때: XMAS의 이름 조건을 !DEMO 로 바꿔요 (닫힌 일지는 blocked()에서 꺼요)
-const XMAS = bossOn() && today >= "2026-12-01" && today <= "2026-12-31";
+const XMAS = bossOn() && today >= "2026-12-01" && today <= "2026-12-27";
 const xmasText = d => { const n = dayDiff("2026-12-25", d); return n > 0 ? "🎄 크리스마스까지 " + n + "일" : n === 0 ? "🎅 메리 크리스마스!" : "⛄ 따뜻한 연말 보내세요"; };
 // 캐릭터 산타 모자 (남녀 머리 위치가 달라요)
 const santaHat = sex => XMAS ? `<g transform="${sex === "F" ? "translate(60,13) scale(.82)" : "translate(60,16)"}"><path d="M-14 0Q-11 -17 4 -18Q17 -18 20 -4Q13 -10 9 -9Q13 -5 14 0Z" fill="#d3202f"/><rect x="-16" y="-3.5" width="32" height="7" rx="3.5" fill="#fff" stroke="#cfd8e3" stroke-width=".7"/><circle cx="20" cy="-2" r="4" fill="#fff" stroke="#cfd8e3" stroke-width=".7"/></g>` : "";
@@ -3298,7 +3305,16 @@ function xmasOn() {
   h.insertAdjacentHTML("beforeend", `<div class="xday">${xmasText(today)}</div><svg class="xscene" viewBox="0 0 340 108" aria-hidden="true"><path d="M0 84Q85 66 170 80T340 76V108H0Z" fill="#cfe6ee"/>${tree(50, 88, 0.95)}${tree(96, 86, 0.6)}${tree(294, 87, 0.8)}<path d="M0 92Q90 78 180 88T340 86V108H0Z" fill="#fff"/>${man}${gift(232, 93, 22, 18, "#c8202f", "#ffd34d")}${gift(256, 93, 16, 13, "#1f7fc0", "#fff")}</svg>`);
   document.body.insertAdjacentHTML("beforeend", `<div class="xsnow" aria-hidden="true">${flakes(30, 12, 22)}</div>`);
 }
-function xmasOff() { document.documentElement.classList.remove("xmas"); document.querySelectorAll(".xlights,.xscene,.xday,.xsnow,.xflake").forEach(x => x.remove()); }
+// ---------- 새해 해돋이 (2026-12-28 ~ 2027-01-31, 2월이 되면 저절로 원래 화면) ----------
+const NY = bossOn() && today >= "2026-12-28" && today <= "2027-01-31";
+function nyOn() {
+  if (!NY) return;
+  const r = document.documentElement;
+  r.classList.add("ny"); r.style.setProperty("--nyimg", `url("${GSR ? TRIO_PROGRAM.LOG_URL : new URL("./", location.href).href}img/newyear2027.jpg")`);
+  document.querySelector("header").insertAdjacentHTML("beforeend", `<div class="nywish"><span class="y">2027 정미년 · 붉은 양의 해</span><span class="w">새해에는 더 건강해지시고<br>좋은 일만 가득하세요</span><span class="f">새해 복 많이 받으세요 · 트리오짐 드림</span></div>`);
+}
+nyOn();
+function xmasOff() { document.documentElement.classList.remove("ny"); document.querySelectorAll(".nywish").forEach(x => x.remove()); document.documentElement.classList.remove("xmas"); document.querySelectorAll(".xlights,.xscene,.xday,.xsnow,.xflake").forEach(x => x.remove()); }
 xmasOn();
 boot();
 // 일지를 켜 둔 채 기한이 지나도 다시 보면 닫혀요
