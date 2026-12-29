@@ -381,6 +381,20 @@
   .lres{margin-top:10px;padding:10px;border-radius:10px;background:#eef9f3;font-size:13.5px;line-height:1.55}.lres.tip{background:#fff7ef}.lres ul{margin:4px 0 0;padding-left:18px}
   #dietDlg,#ibDlg{width:min(560px,94vw);border:0;border-radius:14px;padding:12px}
   #ibDlg .mbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .eat .eday{display:inline-flex;align-items:center;gap:4px;font-size:14px}.eat .eday b{min-width:40px;text-align:center}.eat .eday button{width:40px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}.eat .eday button:disabled{opacity:.3}
+  .eat .esum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px}.eat .esum b{font-size:38px;font-weight:800;line-height:1.1;color:var(--accent)}.eat .esum span{font-size:15px;color:var(--sub)}
+  .eat .ebar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:8px 0 6px}.eat .ebar i{display:block;height:100%;background:var(--accent);border-radius:7px}.eat .ebar i.over{background:#d9822b}
+  .diet.eat .mac{grid-template-columns:62px minmax(0,1fr) auto}.eat .mac span:last-child{white-space:nowrap;min-width:78px}.eat .seg button{min-width:0;padding:10px 4px}
+  .eat .esay{margin:0 0 10px;font-size:15.5px}
+  .eat .emeal{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.eat .eh{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px}
+  .eat .eit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:15px}.eat .eit small{display:block;font-size:12.5px;color:var(--sub)}.eat .eit em{font-style:normal;color:var(--sub)}
+  .eat .eq{display:inline-flex;align-items:center;gap:4px;flex:none}.eat .eq b{min-width:30px;text-align:center}.eat .eq button{min-width:42px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+  .eat .eadd{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px;padding:12px;border-radius:12px;background:var(--soft)}
+  .eat input{font:inherit;font-size:16px;box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  .eat .ecat{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.eat .ecat button{flex:none;font:inherit;font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.eat .ecat button.on{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
+  .eat .epick{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;max-height:300px;overflow-y:auto}.eat .epick button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;min-width:0}.eat .epick small{display:block;font-size:12px;color:var(--sub)}.eat .epick em{font-style:normal;font-size:13px;color:var(--accent);font-weight:700}
+  .eat .efree{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:6px;margin-top:8px}
+  .eat .ewk{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.eat .ebars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:84px;margin-top:8px}.eat .ebars button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border:0;background:none;padding:0;color:var(--sub);font:inherit;cursor:pointer}.eat .ebars i{display:block;width:70%;border-radius:4px 4px 0 0;background:var(--accent);opacity:.4}.eat .ebars i.on{opacity:1}.eat .ebars small{height:18px;line-height:18px;font-size:12px}.eat .ebars u{position:absolute;left:0;right:0;border-top:2px dashed var(--sub);opacity:.5;pointer-events:none}
   .diet .mac{display:grid;grid-template-columns:62px 1fr 64px;gap:6px;align-items:center;font-size:13.5px;margin:4px 0}
   .diet .mac i{display:block;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.diet .mac i b{display:block;height:100%}
   .diet .mac span:last-child{text-align:right}
@@ -2212,6 +2226,100 @@ $("out").addEventListener("change", ev => {
   toast("식단을 다시 맞췄어요");
 });
 document.addEventListener("toggle", ev => { if (ev.target && ev.target.id === "dietSet") dietSetOpen = ev.target.open; }, true);
+// 🍽️ 오늘 먹은 양 적기 (2026-12-29 원장님 일지에서 먼저. 모두에게 열 때: const eatOn = () => dietOn();)
+// R._eat = { t: 마지막으로 고친 때, d: { 날짜: [[끼니, 이름, 몇 인분, kcal, 탄, 단, 지], …] }(최근 7일), s: { 날짜: [kcal, 탄, 단, 지] }(그 전 3주는 합계만) }
+const eatOn = () => dietOn() && bossOn();
+const EAT_M = ["아침", "점심", "저녁", "간식"];
+// [이름, 1인분, kcal, 탄수화물, 단백질, 지방] 식품 성분표와 흔한 1인분을 반올림한 참고치예요
+const EATS = [
+  ["밥", [["쌀밥", "1공기", 315, 69, 6, 0.6], ["현미밥", "1공기", 315, 67, 6, 2], ["잡곡밥", "1공기", 315, 67, 7, 1.5], ["김밥", "1줄", 480, 75, 14, 13], ["참치김밥", "1줄", 570, 76, 20, 20], ["삼각김밥", "1개", 190, 36, 4.5, 3], ["비빔밥", "1그릇", 650, 100, 20, 18], ["김치볶음밥", "1그릇", 650, 98, 17, 20], ["제육덮밥", "1그릇", 780, 110, 30, 24], ["카레라이스", "1그릇", 680, 108, 17, 19], ["오므라이스", "1그릇", 700, 98, 19, 25], ["돈까스", "1접시, 밥 포함", 980, 100, 38, 47], ["초밥", "10개", 480, 76, 22, 9], ["죽", "1그릇", 380, 70, 10, 6]]],
+  ["국·찌개", [["김치찌개", "1인분, 밥 빼고", 250, 11, 17, 15], ["된장찌개", "1인분, 밥 빼고", 180, 12, 13, 9], ["순두부찌개", "1인분, 밥 빼고", 230, 9, 17, 14], ["부대찌개", "1인분, 밥 빼고", 480, 28, 24, 30], ["미역국", "1그릇", 100, 5, 7, 6], ["콩나물국", "1그릇", 50, 5, 4, 1.5], ["설렁탕", "1그릇, 밥 빼고", 320, 8, 35, 16], ["갈비탕", "1그릇, 밥 빼고", 400, 6, 35, 26], ["순대국밥", "1그릇, 밥 포함", 750, 82, 36, 30], ["돼지국밥", "1그릇, 밥 포함", 700, 75, 40, 26], ["삼계탕", "1그릇", 900, 45, 75, 46]]],
+  ["면·분식", [["라면", "1봉지", 500, 78, 10, 16], ["짜장면", "1그릇", 790, 125, 21, 22], ["짬뽕", "1그릇", 690, 98, 33, 18], ["칼국수", "1그릇", 590, 98, 22, 12], ["우동", "1그릇", 500, 90, 16, 8], ["물냉면", "1그릇", 500, 90, 20, 6], ["비빔냉면", "1그릇", 590, 105, 18, 11], ["토마토 파스타", "1접시", 620, 95, 22, 17], ["크림 파스타", "1접시", 850, 90, 25, 43], ["떡볶이", "1인분", 480, 95, 10, 7], ["순대", "1인분", 430, 56, 16, 16], ["만두", "5개", 350, 45, 13, 13]]],
+  ["고기·생선", [["닭가슴살", "100g 1팩", 110, 0, 23, 1.5], ["삼겹살", "200g", 660, 0, 34, 58], ["목살", "200g", 520, 0, 38, 41], ["소고기 구이", "등심 200g", 500, 0, 40, 38], ["소불고기", "1인분", 350, 18, 28, 18], ["제육볶음", "1인분", 430, 18, 29, 27], ["닭갈비", "1인분", 420, 28, 35, 19], ["후라이드치킨", "1조각", 250, 9, 17, 16], ["양념치킨", "1조각", 290, 18, 16, 17], ["족발", "200g", 450, 0, 48, 28], ["연어", "100g", 200, 0, 20, 13], ["고등어구이", "1토막", 250, 0, 24, 17], ["생선회", "150g", 180, 0, 33, 5]]],
+  ["반찬·달걀", [["삶은 달걀", "1개", 75, 0.5, 6.5, 5], ["달걀프라이", "1개", 100, 0.5, 6.5, 8], ["두부", "반 모", 130, 3, 13.5, 7.5], ["김치", "1접시", 15, 2.5, 1, 0.2], ["나물", "1접시", 50, 4, 2, 3], ["멸치볶음", "1접시", 60, 4, 7, 2], ["김", "1봉", 28, 1, 1, 2], ["샐러드", "1접시, 소스 포함", 150, 12, 4, 10]]],
+  ["빵·간편식", [["식빵", "1장", 100, 18, 3, 1.5], ["통밀빵", "1장", 100, 18, 4, 1.4], ["샌드위치", "1개", 400, 42, 18, 18], ["햄버거", "1개", 550, 48, 26, 28], ["감자튀김", "1개", 330, 42, 4, 16], ["피자", "1조각", 300, 33, 13, 13], ["고구마", "1개", 195, 45, 2, 0.3], ["감자", "1개", 120, 27, 3, 0.2], ["오트밀", "40g", 150, 26, 5, 3], ["시리얼", "우유 포함", 250, 40, 8, 7]]],
+  ["과일·간식", [["바나나", "1개", 90, 23, 1, 0.3], ["사과", "1개", 105, 28, 0.6, 0.4], ["귤", "1개", 40, 10, 0.6, 0.1], ["딸기", "10개", 50, 12, 1, 0.3], ["견과", "한 줌", 150, 5, 5, 12.5], ["그릭요거트", "100g", 100, 4, 9, 5], ["요거트", "1개", 100, 16, 3.5, 2.5], ["떡", "100g", 220, 49, 4, 0.8], ["과자", "1봉지", 320, 38, 4, 17], ["초콜릿", "1개", 215, 24, 3, 12], ["아이스크림", "1개", 200, 24, 3, 10], ["케이크", "1조각", 350, 38, 5, 20]]],
+  ["음료·술", [["아메리카노", "1잔", 10, 1.5, 0.5, 0], ["카페라떼", "1잔", 180, 15, 10, 9], ["믹스커피", "1봉", 50, 9, 0.3, 1.5], ["우유", "200ml", 120, 10, 6.4, 6.8], ["두유", "1팩", 105, 9.5, 6.7, 3.8], ["단백질 음료", "1개", 120, 5, 20, 2], ["단백질 보충제", "1스쿱", 120, 3, 24, 1.5], ["콜라", "1캔", 150, 38, 0, 0], ["제로 음료", "1캔", 0, 0, 0, 0], ["주스", "1잔", 95, 22, 1, 0.3], ["이온음료", "500ml", 125, 31, 0, 0], ["맥주", "500ml", 215, 16, 2, 0], ["소주", "1병", 400, 0, 0, 0], ["와인", "1잔", 125, 4, 0.1, 0]]],
+];
+let eatDay = 0, eatMeal = null, eatCat = 0, eatQ = "", eatFree = false; // eatDay: 0 오늘, 1 어제 … 6
+const eatDate = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); }; // 자정이 지나도 맞게 그때그때 계산해요
+const eatNum = n => Math.round(n).toLocaleString();
+const eatSum = L => (L || []).reduce((t, x) => t.map((v, i) => v + (+x[3 + i] || 0) * (+x[2] || 0)), [0, 0, 0, 0]);
+const eatList = k => ((R._eat && R._eat.d) || {})[k] || [];
+const eatTotal = k => { const s = ((R._eat && R._eat.s) || {})[k]; return s || eatSum(eatList(k)); };
+const eatMealNow = () => { const h = new Date().getHours(); return h >= 4 && h < 10 ? 0 : h >= 11 && h < 15 ? 1 : h >= 17 && h < 22 ? 2 : 3; };
+function eatChange(fn) {
+  const k = eatDate(eatDay), E = R._eat || {}, d = Object.assign({}, E.d), s = Object.assign({}, E.s), L = (d[k] || []).map(x => x.slice());
+  if (fn(L) === false) return false;
+  if (L.length) d[k] = L; else delete d[k];
+  const old = eatDate(6), gone = eatDate(27); // 기록이 커지지 않게 지난주 것은 합계만 남겨요
+  Object.keys(d).forEach(x => { if (x < old) { s[x] = eatSum(d[x]).map(Math.round); delete d[x]; } });
+  Object.keys(s).forEach(x => { if (x < gone) delete s[x]; });
+  R._eat = { t: Date.now(), d, s }; save(); eatDraw(); return true;
+}
+function eatPicks() {
+  const q = eatQ.replace(/\s/g, ""), row = f => `<button type="button" data-eatadd="${esc(f[0])}"><span><b>${esc(f[0])}</b><small>${esc(f[1])}</small></span><em class="num">${f[2]}kcal</em></button>`;
+  const all = EATS.flatMap(c => c[1]);
+  if (q) { const L = all.filter(f => f[0].replace(/\s/g, "").includes(q)); return L.length ? L.map(row).join("") : `<p class="hint" style="margin:6px 0;grid-column:1/-1">「${esc(eatQ)}」은 목록에 없어요. 아래 <b>직접 적기</b>로 넣어 주세요.</p>`; }
+  if (eatCat < 0) { const n = {}; Object.values((R._eat && R._eat.d) || {}).flat().forEach(x => { n[x[1]] = (n[x[1]] || 0) + 1; }); const L = all.filter(f => n[f[0]]).sort((a, b) => n[b[0]] - n[a[0]]).slice(0, 12); if (L.length) return L.map(row).join(""); return `<p class="hint" style="margin:6px 0;grid-column:1/-1">먹은 음식을 적으면 자주 먹는 음식이 여기에 모여요.</p>`; }
+  return EATS[eatCat][1].map(row).join("");
+}
+function eatHtml() {
+  const k = eatDate(eatDay), L = eatList(k), T = eatTotal(k), d = dietNow(), m = eatMeal == null ? eatMealNow() : eatMeal;
+  const goal = d ? d.kcal : 0, left = goal - Math.round(T[0]), pct = goal ? Math.min(100, T[0] / goal * 100) : 0;
+  const dn = eatDay === 0 ? "오늘" : eatDay === 1 ? "어제" : md(k), near = goal && Math.abs(left) <= goal * 0.05;
+  const say = !L.length ? (eatDay ? "이날은 적은 음식이 없어요" : "드신 음식을 아래에서 골라 주세요") : !goal ? "체중을 넣으면 목표와 비교해 드려요" : near ? "목표에 딱 맞게 드셨어요 👍" : left > 0 ? `목표까지 <b class="num">${eatNum(left)}kcal</b> 남았어요` : `목표보다 <b class="num">${eatNum(-left)}kcal</b> 더 드셨어요`;
+  const mac = d ? [["탄수화물", T[1], d.C, "#ffb21a"], ["단백질", T[2], d.P, "#ff6a1a"], ["지방", T[3], d.F, "#3b82f6"]] : [];
+  const wk = [6, 5, 4, 3, 2, 1, 0].map(n => [n, eatTotal(eatDate(n))[0]]), top = Math.max(goal * 1.25, ...wk.map(x => x[1]), 1);
+  const ate = wk.filter(x => x[1] > 0), noMac = L.some(x => x[3] > 0 && !x[4] && !x[5] && !x[6] && x[1] !== "소주");
+  return `<div class="row" style="justify-content:space-between;align-items:center"><div class="eyebrow">🍽️ ${dn} 먹은 양</div>
+      <span class="eday"><button type="button" data-eatday="1" aria-label="하루 전" ${eatDay >= 6 ? "disabled" : ""}>‹</button><b>${dn}</b><button type="button" data-eatday="-1" aria-label="하루 뒤" ${eatDay <= 0 ? "disabled" : ""}>›</button></span></div>
+    <div class="esum"><b class="num">${eatNum(T[0])}</b>${goal ? `<span class="num">/ 목표 ${goal.toLocaleString()}kcal</span>` : "<span>kcal</span>"}</div>
+    ${goal ? `<div class="ebar"><i class="${left < 0 && !near ? "over" : ""}" style="width:${pct}%"></i></div>` : ""}
+    <p class="esay">${say}</p>
+    ${mac.map(x => `<div class="mac"><span>${x[0]}</span><i><b style="width:${Math.min(100, x[1] / (x[2] || 1) * 100)}%;background:${x[3]}"></b></i><span class="num">${Math.round(x[1])}/${x[2]}g</span></div>`).join("")}
+    ${noMac ? `<p class="hint" style="margin:2px 0 0">직접 적은 음식은 칼로리에만 더해져요.</p>` : ""}
+    ${EAT_M.map((t, mi) => { const X = L.map((x, i) => [x, i]).filter(([x]) => x[0] === mi); return X.length ? `<div class="emeal"><div class="eh"><b>${t}</b><span class="num hint">${eatNum(eatSum(X.map(y => y[0]))[0])}kcal</span></div>${X.map(([x, i]) => `<div class="eit"><span>${esc(x[1])}<small class="num">${eatNum(x[3] * x[2])}kcal</small></span>${READONLY ? `<em class="num">${x[2]}인분</em>` : `<span class="eq"><button type="button" data-eatq="${i}|-1" aria-label="${esc(x[1])} 줄이기">${x[2] <= 0.5 ? "빼기" : "−"}</button><b class="num">${x[2] === 0.5 ? "반" : x[2]}</b><button type="button" data-eatq="${i}|1" aria-label="${esc(x[1])} 늘리기">+</button></span>`}</div>`).join("")}</div>` : ""; }).join("")}
+    ${READONLY ? "" : `<div class="eadd"><b>언제 드셨어요?</b><div class="seg">${EAT_M.map((t, i) => `<button type="button" class="${i === m ? "on" : ""}" data-eatmeal="${i}">${t}</button>`).join("")}</div>
+      <b>무엇을 드셨어요? <span class="hint" style="font-weight:400">누르면 바로 더해져요</span></b>
+      <input type="search" id="eatQ" placeholder="음식 이름 찾기 (예: 김치찌개)" value="${esc(eatQ)}" maxlength="20" autocomplete="off">
+      <div class="ecat">${["자주"].concat(EATS.map(c => c[0])).map((t, i) => `<button type="button" class="${i - 1 === eatCat ? "on" : ""}" data-eatcat="${i - 1}">${t}</button>`).join("")}</div>
+      <div class="epick" id="eatPick">${eatPicks()}</div>
+      <details class="fold" id="eatFree" ${eatFree ? "open" : ""}><summary>✏️ 목록에 없으면 직접 적기</summary><div class="efree"><input type="text" id="eatN" maxlength="16" placeholder="음식 이름" aria-label="음식 이름"><input type="number" id="eatK" inputmode="numeric" min="1" max="5000" placeholder="칼로리" aria-label="칼로리"><button type="button" class="btn" data-eatfree="1">넣기</button></div>
+        <p class="hint" style="margin:6px 0 0">포장지에 적힌 kcal 숫자를 넣어 주세요.</p></details></div>`}
+    ${ate.length ? `<div class="ewk"><div class="eh"><b>최근 7일</b><span class="hint">적은 날 평균 <b class="num">${eatNum(ate.reduce((t, x) => t + x[1], 0) / ate.length)}kcal</b></span></div><div class="ebars">${goal ? `<u style="bottom:${18 + goal / top * 64}px"></u>` : ""}${wk.map(([n, v]) => `<button type="button" data-eatgo="${n}" aria-label="${md(eatDate(n))} ${eatNum(v)}kcal"><i class="${n === eatDay ? "on" : ""}" style="height:${v ? Math.max(3, v / top * 64) : 0}px"></i><small>${"일월화수목금토"[new Date(eatDate(n) + "T12:00:00").getDay()]}</small></button>`).join("")}</div>${goal ? `<p class="hint" style="margin:4px 0 0">점선이 하루 목표예요. 막대를 누르면 그날로 가요.</p>` : ""}</div>` : ""}
+    <p class="hint" style="margin:10px 0 0">흔한 1인분으로 어림한 값이라 실제와 조금 다를 수 있어요.</p>`;
+}
+const eatPanel = () => eatOn() ? `<section class="panel diet eat" id="eatBox" aria-label="먹은 양 적기">${eatHtml()}</section>` : "";
+function eatDraw() { const b = $("eatBox"); if (!b) return; const c = b.querySelector(".ecat"), x = c ? c.scrollLeft : 0, p = $("eatPick"), y = p ? p.scrollTop : 0; b.innerHTML = eatHtml(); if (b.querySelector(".ecat")) b.querySelector(".ecat").scrollLeft = x; if ($("eatPick")) $("eatPick").scrollTop = y; }
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "eatQ") { eatQ = ev.target.value.trim(); const p = $("eatPick"); if (p) { p.innerHTML = eatPicks(); p.scrollTop = 0; } } });
+document.addEventListener("toggle", ev => { if (ev.target && ev.target.id === "eatFree") eatFree = ev.target.open; }, true);
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("#eatBox button"); if (!b || !eatOn()) return;
+  const D = b.dataset;
+  if (D.eatday) { eatDay = Math.max(0, Math.min(6, eatDay + +D.eatday)); return eatDraw(); }
+  if (D.eatgo) { eatDay = +D.eatgo; return eatDraw(); }
+  if (READONLY) return;
+  if (D.eatmeal) { eatMeal = +D.eatmeal; return eatDraw(); }
+  if (D.eatcat) { eatCat = +D.eatcat; eatQ = ""; eatDraw(); const p = $("eatPick"); if (p) p.scrollTop = 0; return; }
+  const m = eatMeal == null ? eatMealNow() : eatMeal;
+  const put = f => eatChange(L => {
+    const h = L.find(x => x[0] === m && x[1] === f[0] && x[3] === f[2]);
+    if (h) { if (h[2] >= 10) { toast("한 번에 10인분까지 적을 수 있어요"); return false; } h[2] = Math.min(10, h[2] + 1); }
+    else if (L.length >= 30) { toast("하루에 30가지까지 적을 수 있어요"); return false; }
+    else L.push([m, f[0], 1, f[2], f[3], f[4], f[5]]);
+  });
+  if (D.eatadd) { const f = EATS.flatMap(c => c[1]).find(x => x[0] === D.eatadd); if (f && put(f)) toast(EAT_M[m] + "에 " + f[0] + " " + f[2] + "kcal 넣었어요"); return; }
+  if (D.eatq) { const [i, s] = D.eatq.split("|").map(Number); eatChange(L => { const x = L[i]; if (!x) return false; const q = x[2] + s * 0.5; if (q > 10) return false; if (q <= 0) L.splice(i, 1); else x[2] = q; }); return; }
+  if (D.eatfree) {
+    const n = ($("eatN").value || "").trim().slice(0, 16), v = Math.round(+$("eatK").value);
+    if (!n) return toast("음식 이름을 적어 주세요");
+    if (!(v >= 1 && v <= 5000)) return toast("칼로리는 1~5000 사이로 적어 주세요");
+    if (put([n, "", v, 0, 0, 0])) toast(EAT_M[m] + "에 " + n + " " + v + "kcal 넣었어요");
+  }
+});
+// 연결이 끊겼을 때 휴대폰에만 적은 음식이 사라지지 않게, 더 나중에 고친 쪽을 남겨요
+const eatMerge = (to, from) => { const a = to && to._eat, b = from && from._eat; if (b && (!a || (+b.t || 0) > (+a.t || 0))) { to._eat = b; return true; } return false; };
 // 📷 식단표를 사진(PNG)으로 만들어요. 휴대폰에서는 공유(사진 저장), 안 되면 내려받기·길게 눌러 저장
 function dietImage(d) {
   const W = 1080, P = 48, F = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', o = d.o;
@@ -2302,7 +2410,7 @@ function homeHtml(cur) {
       <span class="harrow" aria-hidden="true">→</span></button>`;
   return `${(document.documentElement.classList.toggle("lux", squatOn()), "")}<section class="home${squatOn() ? " lux" : ""}" aria-label="메뉴">
     <div class="hhead"><span class="eyebrow">TRIO GYM · 운동친구 트리오</span><h2>무엇을 볼까요?</h2><p class="hint">${esc(pg.member.name)} 회원님에게 맞춰 준비했어요</p></div>
-    ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
+    ${dietOn() ? card("diet", "🥗", "영양친구", "내 식단", eatOn() ? "오늘 먹은 양 적기 · 일주일 식단표" : "내 몸에 맞춘 칼로리 계산 · 일주일 식단표", d && eatOn() && eatList(eatDate(0)).length ? "오늘 " + eatNum(eatTotal(eatDate(0))[0]) + " / 목표 " + d.kcal.toLocaleString() + "kcal" : d ? "하루 " + d.kcal.toLocaleString() + "kcal · 탄 " + d.C + "g · 단 " + d.P + "g · 지 " + d.F + "g" : "키·체중을 넣으면 계산해 드려요", "c1") : ""}
     ${card("work", "💪", "운동친구", "내 운동 루틴", "트리오짐 기구에 맞춘 루틴 · 무게 자동 추천 · 기록", work, "c2")}
     ${card("machine", "📍", "운동친구", "머신 위치·사용법", "기구 배치도 · 부위별 사용법 사진과 영상", "", "c3")}
     ${squatOn() ? `<a class="hcard c3" href="${esc(TRIO_PROGRAM.LOG_URL)}squat.html${SERVER ? "#m=" + esc(myCode()) : ""}" target="_blank" rel="noopener">
@@ -2383,8 +2491,8 @@ function boot() {
     lockSet(false);
     const S = res && res.R ? res.R : null;
     let push = false;
-    if (S && doneCount(S) >= doneCount(R) && (S._p || !R._p)) { R = S; try { localStorage.setItem(key(), JSON.stringify(R)); } catch (e) {} }
-    else if (doneCount(R) > 0 || R._p) push = true;   // 휴대폰에만 있던 기록을 센터로 올림
+    if (S && doneCount(S) >= doneCount(R) && (S._p || !R._p)) { if (eatOn() && eatMerge(S, R)) push = true; R = S; try { localStorage.setItem(key(), JSON.stringify(R)); } catch (e) {} }
+    else if (doneCount(R) > 0 || R._p) { push = true; if (eatOn() && S) eatMerge(R, S); }   // 휴대폰에만 있던 기록을 센터로 올림
     ready(); sync("센터와 연결됨 ✓");
     if (push && pg) pushServer();
   }, err => { if (isMoved(err)) return blocked("moved"); if (isExpired(err)) return blocked("expired"); if (lockGet()) { PASS_END = lockGet(); return blocked("expired"); } ready(); sync("센터 연결이 안 돼요. 휴대폰에 임시 저장해요"); });
@@ -3094,7 +3202,7 @@ function render() {
   if (!READONLY && !simpleOn()) h += attendPanel();
   h += bodyPanel();
   if (ibOn()) h += ibPanel(); // 오늘 운동 아래
-  if (dietOn() && !homeOn()) h += dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
+  if (dietOn() && !homeOn()) h += eatPanel() + dietPanel(); // 오늘 운동 아래에 둬요 (첫 화면 메뉴가 있으면 식단 화면에서만)
 
   if (simpleOn()) { h += weightSimple(cells, cur) + sessGrid(cells, cur); } else {
   // 무게 변화표
@@ -3122,7 +3230,7 @@ function render() {
   });
   h += `</div>`;
   }
-  if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + dietPanel() : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
+  if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + eatPanel() + dietPanel() : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
   $("out").innerHTML = h;
   drawRoutine();
   try { $("moveCode").value = btoa(unescape(encodeURIComponent(JSON.stringify(R)))); } catch (e) {}
