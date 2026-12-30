@@ -416,6 +416,7 @@
   #mapDlg iframe{flex:1;width:100%;border:0}
   .vbtn{justify-self:start;margin:2px 0 4px;padding:7px 12px;border:none;border-radius:8px;background:#e5322d;color:#fff;font:600 13px/1.2 inherit;cursor:pointer}
   .vframe{width:100%;max-width:300px;aspect-ratio:9/16;border:0;border-radius:10px;margin:2px 0 4px;background:#000}
+  .exImg[src*="/hip_"]{max-height:320px!important}
   .exImg{width:100%;max-width:320px;max-height:240px;object-fit:cover;border-radius:8px;margin-bottom:4px;background:var(--line)}
   .exrow .why{grid-column:1/-1;font-size:12px;color:var(--sub);margin-top:-2px}
   .exrow .why.up{color:var(--good)} .exrow .why.down{color:var(--warn)}
@@ -537,7 +538,7 @@
       <p class="hint">초보는 센터가 세트 수와 횟수를 정해 드려요. 중급·상급은 운동마다 세트 수와 횟수를 직접 정할 수 있어요.</p></div>
     <div class="q"><b>일주일에 몇 번 운동할 수 있나요?</b>
       <div class="opts" data-name="freq"><label><input type="radio" name="freq" value="2"><span>주 2회</span></label><label><input type="radio" name="freq" value="3"><span>주 3회</span></label><label><input type="radio" name="freq" value="4"><span>주 4회</span></label><label><input type="radio" name="freq" value="5"><span>주 5회</span></label></div>
-      <p class="hint">무리하지 않고 꾸준히 올 수 있는 횟수를 골라 주세요.</p></div>
+      <p class="hint" id="freqHint">무리하지 않고 꾸준히 올 수 있는 횟수를 골라 주세요.</p></div>
     <div class="q"><b>운동 목적</b>
       <div class="opts" data-name="goal">
         <label><input type="radio" name="goal" value="다이어트"><span>다이어트<small>체지방 줄이기</small></span></label>
@@ -794,6 +795,9 @@
   // 트리오짐 유튜브(@트리오짐) 기구 사용법 쇼츠: 운동 코드 → 영상 ID. 3·4주차 기구는 코드 뒤에 _b.
   // 2026-11-12 원장님이 영상마다 기구를 확인해 줌. 영상 없는 운동: row, row_b, chest_b, incline_b, pecdeck, reardelt, curl, backext.
   // 채널에 있지만 루틴에 안 쓰는 영상: 아틀란티스 체스트(cisPEjSKttM), 짐80 렛풀다운(dSssep5WOZs), 짐80 듀얼 롱풀(4edrrKGuorA), 짐80 로우로우(37AGacXhHbU), 몬스터글루트(iXSBsWFHu10)
+  // 2026-12-30 원장님 요청: 힙루틴 대표사진 = 영상에서 뽑은 한 장면 (img/hip_○○.jpg)
+  const HIPCAP = ["goblet", "rdl", "bss", "dbstiff", "bbrdl", "lunge", "bridge", "stepup"];
+  const HIPVID = {goblet: "fs7WH7jqnE4", rdl: "hszK7xEmrRw", bss: "gb4Zwhkn1dw", lunge: "jOA-XuxbrjY", stepup: "WBY_PS9t2Ig", dbstiff: "zWj3ioGM4Ro", bridge: "ys5MtQIQxlI", bbrdl: "8Kx4S4g2uBM"}; // 2026-12-30 원장님이 올린 힙루틴 영상 (앱연결.js 가 넣어요)
   const VIDEO = {
     pendulum: "4Vibt2QdJgs", pendulum_b: "TiTC-YATeys", abduct: "4z7CSDQwAaw", abduct_b: "_QH-44skT1s", adduct: "H-bPrfbrAbo",
     highrow: "gI_o26yKwV4", lateral: "ckOQ_-oASEA", legext: "vDPHjTNrflY", legext_b: "sAT7TAORifY", legcurl: "ouc-8G46td8",
@@ -1824,7 +1828,7 @@
     return o;
   }
 
-  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, logLink, setupLink, smsSetup, smsSafe, newToken, trialToken, trialEnd, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps, dietPlan, DIET };
+  root.TRIO_PROGRAM = { make, sms, makePT, smsPT, bytes, parseMemo, analyze, logCode, parseLogCode, hipVideos: () => { Object.assign(VIDEO, HIPVID); HIPCAP.forEach(k => { PHOTO[k] = "hip_" + k + ".jpg"; }); }, logLink, setupLink, smsSetup, smsSafe, newToken, trialToken, trialEnd, LOG_URL, API_URL, EX, GOALS, EXP, catalog, machineInfo, swapOptions, applySwaps, dietPlan, DIET };
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -1907,6 +1911,11 @@ const bossOn = () => !!fromLink && BOSS.includes(fromLink.name);
 const hipOn = () => bossOn() || P.goal === "힙라인";
 const hipCat = L => hipOn() ? L : L.filter(g => g.t !== "힙");
 const newOn = () => PREVIEW && !!fromLink && NEW_UI.includes(fromLink.name);
+// 2026-12-30 힙루틴 영상: 원장님 일지에서 먼저
+const hipVidOn = () => bossOn();
+if (hipVidOn()) TRIO_PROGRAM.hipVideos();
+// 2026-12-30 원장님 요청: 운동을 시작한 뒤에도 주 횟수를 바꿀 수 있게 (원장님 일지 먼저)
+const freqOn = () => bossOn();
 const unitOn = () => newOn();
 const uOf = id => unitOn() && R && R._u && R._u[id] === "lb" ? "lb" : "kg";
 // lb 기구 한 칸: 머신 60lb 미만 5lb·이상 10lb, 원판 기구 130lb 미만 10lb·이상 20lb
@@ -1972,6 +1981,7 @@ function startNextMonth() {
   const ms = monthState();
   R.hist = (R.hist || []).concat([{ m: pg.month, start: pg.start, end: pg.end, done: ms.done, total: ms.total, rate: Math.round(ms.rate * 100), goal: pg.member.goal, freq: pg.member.freq, last: lastWeights() }]);
   Object.keys(R).forEach(k => { if (/^\d+$/.test(k)) delete R[k]; });
+  delete R._fq;
   const now = new Date();
   R._p = Object.assign({}, R._p, { month: pg.month + 1, start: today, unlock: undefined, at: today + " " + pad(now.getHours()) + ":" + pad(now.getMinutes()) });
   applyProfile(R._p);
@@ -2462,8 +2472,32 @@ function celebrate(lv) {
   for (let i = 0; i < 40; i++) { const p = document.createElement("i"); p.className = "confetti"; p.style.left = Math.random() * 100 + "vw"; p.style.background = C[i % 5]; p.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; p.style.animationDelay = Math.random() * 0.4 + "s"; document.body.appendChild(p); setTimeout(() => p.remove(), 3800); }
   try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
 }
+// 달 중간에 주 횟수를 바꾸면: 이미 한 회차는 예전 횟수 그대로 두고, 남은 회차만 새 횟수로 이어 붙여요
+// R._fq = [{ m: 개월차, from: 새 횟수가 시작되는 회차, freq: 그 전까지의 주 횟수 }]
+const fqList = m => (Array.isArray(R._fq) ? R._fq : []).filter(x => x && x.m === m && x.from > 1 && x.freq >= 2 && x.freq <= 5);
+function makePg() {
+  const mk = (freq, shift) => TRIO_PROGRAM.make(Object.assign({}, P, { freq, customs: (myCustoms() || []).map(c => shift && c && +c.from ? Object.assign({}, c, { from: +c.from + shift }) : c) }));
+  let g = mk(+P.freq, 0); const L = fqList(g.month); if (!L.length) return g;
+  let ss = mk(L[0].freq, 0).sessions;
+  L.forEach((c, i) => {
+    const f = i + 1 < L.length ? L[i + 1].freq : +P.freq, keep = ss.filter(s => s.idx < c.from), nx = ss.find(s => s.idx >= c.from); if (!nx) return;
+    const d = keep.filter(s => s.week === nx.week).length, skip = (nx.week - 1) * f + Math.min(d, f); // 이번 주에 이미 한 만큼은 빼고 이어요
+    const n = mk(f, skip + 1 - c.from); if (i + 1 === L.length) g = n;
+    ss = keep.concat(n.sessions.slice(skip).map((s, k) => Object.assign({}, s, { idx: c.from + k })));
+  });
+  g.sessions = ss; if (g.end && ss.length) g.end = ss.map(s => s.date).filter(Boolean).sort().at(-1) || g.end;
+  return g;
+}
+// 바꾼 순간을 적어 둬요. 하던 운동(적어 둔 기록이 있는 회차)까지는 예전 그대로
+function fqMark(oldF, newF) {
+  const used = pg.sessions.filter(s => { const S = R[s.idx]; return S && (S.done || (S.ex && Object.values(S.ex).some(hasRec))); }), last = used.length ? used.at(-1).idx : 0;
+  const L = fqList(pg.month), p = L.at(-1), from = last + 1;
+  if (last && p && p.from === from) { if (p.freq === newF) L.pop(); }
+  else if (last) L.push({ m: pg.month, from, freq: oldF });
+  R._fq = L;
+}
 function build() {
-  pg = TRIO_PROGRAM.make(Object.assign({}, P, { customs: myCustoms() }));
+  pg = makePg();
   TRIO_PROGRAM.applySwaps(pg, R);
   if (DEMO) ["name", "sex", "age", "weight", "freq", "goal", "start"].forEach(k => $(k).value = P[k] ?? "");
   // 원장님 12/07: 첫 화면 메뉴가 있으면 이름을 "운동친구 트리오"로
@@ -2491,6 +2525,10 @@ function boot() {
     lockSet(false);
     const S = res && res.R ? res.R : null;
     let push = false;
+    // 저장이 센터에 닿기 전에 앱을 닫아도, 이 휴대폰에서 더 나중에 고친 내 정보(주 횟수 등)를 지켜요
+    if (freqOn() && S && S._p && R._p && String(R._p.at || "") > String(S._p.at || "") && (+R._p.month || 1) === (+S._p.month || 1) && doneCount(S) >= doneCount(R)) {
+      S._p = Object.assign({}, S._p, R._p); if (R._fq) S._fq = R._fq; push = true;
+    }
     if (S && doneCount(S) >= doneCount(R) && (S._p || !R._p)) { if (eatOn() && eatMerge(S, R)) push = true; R = S; try { localStorage.setItem(key(), JSON.stringify(R)); } catch (e) {} }
     else if (doneCount(R) > 0 || R._p) { push = true; if (eatOn() && S) eatMerge(R, S); }   // 휴대폰에만 있던 기록을 센터로 올림
     ready(); sync("센터와 연결됨 ✓");
@@ -2513,7 +2551,7 @@ let NEXT = false;
 function showSetup(edit, next) {
   setupReset();
   NEXT = !!next;
-  const locked = edit && !next && doneCount(R) > 0;
+  const started = edit && !next && doneCount(R) > 0, locked = started && !freqOn();
   $("setupBox").hidden = false; $("out").hidden = true; $("progPanel").hidden = true;
   ["simBox", "demoForm", "moveBox", "infoBox"].forEach(id => $(id).hidden = true);
   $("hName").textContent = (P.name || "") + " 회원님, 반가워요!";
@@ -2525,6 +2563,7 @@ function showSetup(edit, next) {
   $("sAge").value = P.age || ""; $("sH").value = P.height || ""; $("sW").value = P.weight || ""; $("sM").value = P.smm || ""; $("sF").value = P.fat || "";
   document.querySelectorAll("input[name=freq]").forEach(i => i.disabled = locked);
   $("setupErr").textContent = locked ? "운동을 시작한 뒤라 주 횟수는 이번 달엔 그대로예요(출석률 기준). 운동 목적과 운동 수준은 바꿀 수 있어요." : "";
+  const fh = $("freqHint"); if (fh) fh.textContent = started && freqOn() ? "지금 바꿔도 돼요. 이미 한 운동 기록은 그대로 두고, 남은 운동부터 새 횟수로 다시 짜 드려요." : locked ? "운동을 시작한 뒤라 주 횟수는 이번 달엔 바꿀 수 없어요. 다음 달을 시작할 때 바꿀 수 있어요." : "무리하지 않고 꾸준히 올 수 있는 횟수를 골라 주세요.";
   $("setupGo").textContent = next ? (pg.month + 1) + "개월차 프로그램 만들기" : edit ? "저장하기" : "내 4주 프로그램 만들기";
   if (next) $("setupErr").textContent = "인바디를 새로 쟀으면 숫자를 바꿔 주세요. 목적·주 횟수·운동 수준도 바꿀 수 있어요.";
   $("setupCancel").hidden = !edit;
@@ -2543,6 +2582,7 @@ $("setupGo").onclick = () => {
   if (bad.length) { $("setupErr").textContent = bad.join(" · ") + " 숫자를 다시 확인해 주세요."; $("setupErr").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   const first = !(+P.freq && P.goal);
   const ibPrev = { w: P.weight, smm: P.smm, fat: P.fat, at: R._p && R._p.at };
+  if (!first && !NEXT && pg && freqOn() && freq !== +pg.member.freq) fqMark(+pg.member.freq, freq);
   const now = new Date(), at = today + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
   R._p = Object.assign({}, R._p || {}, { sex, age: Math.round(age), height, weight, smm, fat, freq, goal, exp, start: (R._p && R._p.start) || (first ? today : P.start) || today, at });
   applyProfile(R._p);
@@ -2561,7 +2601,7 @@ function renderInfo() {
     ["골격근량", m.smm ? m.smm + "kg" + (a.muscle ? " (" + a.muscle.level + ")" : "") : ""], ["체지방률", m.fat ? m.fat + "%" + (a.fat ? " (" + a.fat.level + ")" : "") : ""],
     ["목적", m.goal], ["주 횟수", "주 " + m.freq + "회"], ["운동 수준", TRIO_PROGRAM.EXP[m.exp] || ""]];
   $("infoText").innerHTML = items.filter(x => x[1]).map(x => `<span><b>${x[0]}</b>${esc(x[1])}</span>`).join("");
-  $("infoNote").textContent = doneCount(R) > 0 ? "인바디 숫자와 운동 수준은 언제든 고칠 수 있어요. 주 횟수·목적은 운동을 시작한 뒤에는 인포데스크에서 바꿔 드려요." : "첫 운동 전까지는 무엇이든 고칠 수 있어요.";
+  $("infoNote").textContent = freqOn() ? "언제든 고칠 수 있어요. 주 횟수를 바꾸면 이미 한 운동은 그대로 두고 남은 운동부터 새로 짜요." : doneCount(R) > 0 ? "인바디 숫자와 운동 수준은 언제든 고칠 수 있어요. 주 횟수·목적은 운동을 시작한 뒤에는 인포데스크에서 바꿔 드려요." : "첫 운동 전까지는 무엇이든 고칠 수 있어요.";
 }
 // ---------- 📈 인바디 기록·사진 (2026-12-07 원장님 일지에서 먼저 · 모두에게 열 때: const ibOn = () => PREVIEW;) ----------
 // 숫자 기록은 R._ib = [{d: 측정일, w: 체중, smm: 골격근량, fat: 체지방률, ph: 사진 있음}] (센터 시트에도 같이 올라가요)
