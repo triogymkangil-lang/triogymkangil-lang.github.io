@@ -291,10 +291,10 @@
   .panel .memo, .panel .memo.last{display:block !important;width:auto}
   .panel.diet{display:block !important}
   .diet .kcal{font-size:15px;margin:2px 0 8px}.diet .kcal b{font-size:30px;font-weight:800}
-  .diet .dtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+  .diet .dtiles{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:6px;margin:8px 0}
   .diet .dt{position:relative;background:var(--soft);border-radius:10px;padding:8px 8px 10px;overflow:hidden;min-width:0}
   .diet .dt span{display:block;font-size:11.5px;color:var(--sub)}.diet .dt b{display:block;font-size:20px;font-weight:800;line-height:1.2}.diet .dt i{font-style:normal;font-size:11px;color:var(--sub)}
-  .diet .dt.big b{color:var(--accent,#ff6a1a)}.diet .dt u{position:absolute;left:0;bottom:0;height:4px}
+  .diet .dt b{white-space:nowrap;letter-spacing:-.04em}.diet .dt.big b{color:var(--accent,#ff6a1a)}.diet .dt u{position:absolute;left:0;bottom:0;height:4px}
   .diet .dform{display:grid;gap:10px;margin-top:8px;font-size:14px}.diet .dform label{display:grid;gap:4px}.diet .dform select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line)}
   .diet .dno{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}.diet .dno label{display:flex;align-items:center;gap:4px;font-size:13.5px}
   .diet .dsw{margin-top:8px;font-size:13.5px;line-height:1.55}.diet .dsw b{display:block}.diet .dalt{font-size:12px}
@@ -564,6 +564,7 @@
       </div></div>
     <div class="err" id="setupErr" aria-live="polite"></div>
     <button class="btn bigbtn" type="button" id="setupGo">내 4주 프로그램 만들기</button>
+    <p class="hint usenote" hidden style="margin:10px 0 0;font-size:12.5px">🔒 회원님께 맞는 도움을 드리려고 입력하신 정보와 운동 기록, 앱 사용 기록(언제 열었는지, 어떤 메뉴를 썼는지)을 트리오짐에서 함께 봐요.</p>
     <button class="btn ghost bigbtn" type="button" id="setupCancel" style="margin-top:8px" hidden>그대로 두기</button>
   </section>
 
@@ -1909,14 +1910,17 @@ const NEW_UI = ["황의현", "이상준", "김규진", "박지현", "강수연",
 const BOSS = ["황의현", "테스트"];
 const bossOn = () => !!fromLink && BOSS.includes(fromLink.name);
 // 힙라인 루틴 (2026-12-23): 원장님이 확인한 뒤 회원에게 열어요
-const hipOn = () => bossOn() || P.goal === "힙라인";
+const hipOn = () => opened() || bossOn() || P.goal === "힙라인";
 const hipCat = L => hipOn() ? L : L.filter(g => g.t !== "힙");
-const newOn = () => PREVIEW && !!fromLink && NEW_UI.includes(fromLink.name);
+// 2026-12-23 원장님 결정: 2027년 1월 2일부터 모든 회원에게 열어요 (그 전에는 지금 쓰는 분들만)
+const OPEN_DAY = "2027-01-02";
+const opened = () => !!fromLink && today >= OPEN_DAY;
+const newOn = () => PREVIEW && !!fromLink && (opened() || NEW_UI.includes(fromLink.name));
 // 2026-12-30 힙루틴 영상: 원장님 일지에서 먼저
-const hipVidOn = () => bossOn();
+const hipVidOn = () => opened() || bossOn();
 if (hipVidOn()) TRIO_PROGRAM.hipVideos();
 // 2026-12-30 원장님 요청: 운동을 시작한 뒤에도 주 횟수를 바꿀 수 있게 (원장님 일지 먼저)
-const freqOn = () => bossOn();
+const freqOn = () => opened() || bossOn();
 const unitOn = () => newOn();
 const uOf = id => unitOn() && R && R._u && R._u[id] === "lb" ? "lb" : "kg";
 // lb 기구 한 칸: 머신 60lb 미만 5lb·이상 10lb, 원판 기구 130lb 미만 10lb·이상 20lb
@@ -2239,7 +2243,7 @@ $("out").addEventListener("change", ev => {
 document.addEventListener("toggle", ev => { if (ev.target && ev.target.id === "dietSet") dietSetOpen = ev.target.open; }, true);
 // 🍽️ 오늘 먹은 양 적기 (2026-12-29 원장님 일지에서 먼저. 모두에게 열 때: const eatOn = () => dietOn();)
 // R._eat = { t: 마지막으로 고친 때, d: { 날짜: [[끼니, 이름, 몇 인분, kcal, 탄, 단, 지], …] }(최근 7일), s: { 날짜: [kcal, 탄, 단, 지] }(그 전 3주는 합계만) }
-const eatOn = () => dietOn() && bossOn();
+const eatOn = () => dietOn() && (opened() || bossOn());
 const EAT_M = ["아침", "점심", "저녁", "간식"];
 // [이름, 1인분, kcal, 탄수화물, 단백질, 지방] 식품 성분표와 흔한 1인분을 반올림한 참고치예요
 const EATS = [
@@ -2852,7 +2856,7 @@ const homeOn = () => newOn();
 // 2026-12-17 스쿼트 자세 체크(squat.html): 원장님 일지에서 먼저. 모두에게 열 때: const squatOn = () => homeOn();
 // 2026-12-21 원장님 요청: 직원 3명(김지웅·이마로·강수연)도 자세분석을 써 보고 피드백
 const POSE_STAFF = ["김지웅", "이마로", "강수연"];
-const squatOn = () => homeOn() && (bossOn() || (!!fromLink && POSE_STAFF.includes(fromLink.name)));
+const squatOn = () => homeOn() && (opened() || bossOn() || (!!fromLink && POSE_STAFF.includes(fromLink.name)));
 let VIEW = "home";
 const viewTop = () => { const o = $("out"); window.scrollTo({ top: VIEW === "home" || !o ? 0 : Math.max(0, o.getBoundingClientRect().top + window.scrollY - 12) }); };
 function goView(v, push) {
@@ -2893,7 +2897,7 @@ function machineRow(e) {
     ${e.cue ? `<div class="mcue"><b>사용법</b> ${esc(e.cue)}</div>` : ""}${e.vid ? `<button type="button" class="vbtn" data-vid="${esc(e.vid)}">▶ 트리오짐 사용법 영상 보기</button>` : ""}</div></div>`;
 }
 // 오늘 루틴 기구를 배치도에서 한 번에 깜박이게 (2026-12-18 원장님 요청, 원장님 일지에서 먼저. 모두에게 열 때: const todayMapOn = () => PREVIEW;)
-const todayMapOn = () => PREVIEW && bossOn();
+const todayMapOn = () => PREVIEW && (opened() || bossOn());
 const MINI_MAP = {"m":[[1,646,171,132,54],[2,534,314,132,54],[3,624,385,132,54],[4,762,309,132,54],[5,762,385,132,54],[6,762,488,132,54],[7,309,443,132,54],[8,309,553,132,54],[9,309,663,132,54],[10,309,773,132,54],[11,309,883,132,54],[12,309,993,132,54],[13,309,1103,132,54],[14,309,1213,132,54],[15,309,1323,132,54],[16,309,1433,132,54],[17,479,443,132,54],[18,479,553,132,54],[19,479,663,132,54],[20,479,773,132,54],[21,479,883,132,54],[22,479,993,132,54],[24,624,1048,132,54],[25,764,1048,132,54],[26,904,1048,132,54],[27,1044,1048,132,54],[28,624,1188,132,54],[29,764,1188,132,54],[30,904,1188,132,54],[31,1044,1188,132,54],[32,49,733,132,54],[33,49,833,132,54],[34,49,938,132,54],[35,49,1038,132,54],[36,49,1148,132,54],[37,49,1253,132,54],[38,49,1348,132,54],[39,49,1433,132,54],[40,49,1505,132,54],[41,49,1577,132,54],[42,49,1649,132,54],[43,49,1735,132,54],[44,49,1815,132,54],[45,196,1735,132,54],[46,196,1815,132,54],[47,374,1556,132,54],[48,374,1663,132,54],[49,524,1503,132,54],[50,524,1653,132,54],[51,609,1578,132,54],[52,721,1508,132,54],[53,721,1653,132,54],[54,862,1488,132,54],[55,1000,1508,132,54],[56,1138,1488,132,54],[57,862,1653,132,54],[58,1000,1653,132,54],[59,1284,1490,132,54],[60,1284,1638,132,54],[61,364,1903,132,54],[62,524,1903,132,54],[63,694,1903,132,54],[64,859,1903,132,54],[65,1009,1903,132,54],[66,1196,1928,132,54],[67,646,235,132,54]],"F":"M350 2003V1815Q350 1800 365 1800H1280V1385H1468V2003Z","D":[1428,1387,40,383]};
 function miniMap(list) {
   if (!todayMapOn() || !simpleOn()) return "";
@@ -3162,7 +3166,7 @@ $("sIbPrev").addEventListener("click", () => {
 // ---- 2026-12-22 원장님 요청: 인바디 결과지 사진에서 체중·골격근량·체지방률 읽기 (휴대폰 안에서, 무료) ----
 // 원장님 일지에서 먼저 (모두에게 열 때: const ocrOn = () => ibOn();)
 // 글자 읽기 도구(Tesseract.js)는 처음 한 번만 내려받고 휴대폰에 저장돼요. 사진은 밖으로 보내지 않아요.
-const ocrOn = () => ibOn() && bossOn();
+const ocrOn = () => ibOn() && (opened() || bossOn());
 let OCR_W = null;
 const ocrLib = () => window.Tesseract ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 // 사진을 크게·흑백·선명하게 바꿔서 읽기 쉽게
@@ -3415,7 +3419,7 @@ const PREVIEW = !DEMO;
 $("mapBtn").hidden = !PREVIEW;
 const spotOf = e => SPOT[e.n] || SPOT_EQ[e.eq] || "";
 // 기구 이름 앞 배치도 번호 (덤벨·바벨처럼 번호가 없는 것은 안 나와요). 원장님 확인 전이라 원장님 일지에서만 보여요. 모두에게 열 때: const SHOWNO = PREVIEW;
-const SHOWNO = bossOn();
+const SHOWNO = opened() || bossOn();
 const noHtml = e => { const s = SHOWNO ? spotOf(e) : ""; return /^[0-9]/.test(s) ? `<span class="mno" aria-label="배치도 ${s.replace(/,/g, ", ")}번">${s.replace(/,/g, "·")}</span>` : ""; };
 const pinHtml = e => PREVIEW && spotOf(e) ? `<button type="button" class="pin" data-map="${esc(spotOf(e))}" data-mapname="${esc(e.n)}" aria-label="${esc(e.n)} 위치 보기">📍 위치</button>` : "";
 // 배치도는 누를 때만 불러와요. 회원 링크 코드는 배치도 화면으로 넘어가지 않아요.
@@ -3487,7 +3491,7 @@ $("out").addEventListener("click", ev => {
   toast(n.to.id === oid ? "원래 기구로 돌아왔어요" : "오늘만 바꿨어요: " + n.to.n);
 });
 // 2026-12-22 원장님 요청: 기구별 접힌 칸. 원장님 일지에서 먼저 (모두에게 열 때: const foldOn = () => PREVIEW;)
-const foldOn = () => bossOn();
+const foldOn = () => opened() || bossOn();
 const FOLD_OPEN = new Set(), FOLD_SET = new Set();
 const exDone = (s, e) => !!(R[s.idx] && R[s.idx].ex && R[s.idx].ex[e.id] && R[s.idx].ex[e.id].d);
 function foldWrap(s, e, pres, inner, isToday) {
@@ -3612,7 +3616,7 @@ function sessionCard(s, cells, isToday) {
 }
 
 // 2026-12-22 원장님 요청: 화면 간단하게. 원장님 일지에서 먼저 (모두에게 열 때: const simpleOn = () => PREVIEW;)
-const simpleOn = () => bossOn();
+const simpleOn = () => opened() || bossOn();
 let SESS_SEL = null;
 function progAttUpdate() {
   const P = $("progPanel"); if (!P) return;
@@ -3726,7 +3730,7 @@ function render() {
   });
   h += `</div>`;
   }
-  if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + eatPanel() + dietPanel() : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
+  if (homeOn()) h = VIEW === "diet" && dietOn() ? backBar("내 식단") + eatPanel() + (dietPanel() || `<section class="panel"><p style="margin:0 0 12px">체중을 넣으면 내 몸에 맞춘 식단을 바로 짜 드려요.</p>${READONLY ? "" : `<button type="button" class="btn" style="width:100%" onclick="showSetup(true)">체중 넣기</button>`}</section>`) : VIEW === "machine" ? backBar("머신 위치·사용법") + machineHtml(cur) : VIEW === "work" ? backBar("내 운동 루틴") + h : homeHtml(cur);
   $("out").innerHTML = h;
   drawRoutine();
   try { $("moveCode").value = btoa(unescape(encodeURIComponent(JSON.stringify(R)))); } catch (e) {}
@@ -3910,7 +3914,7 @@ function xmasOn() {
   document.body.insertAdjacentHTML("beforeend", `<div class="xsnow" aria-hidden="true">${flakes(30, 12, 22)}</div>`);
 }
 // ---------- 새해 해돋이 (2026-12-28 ~ 2027-01-31, 2월이 되면 저절로 원래 화면) ----------
-const NY = bossOn() && today >= "2026-12-28" && today <= "2027-01-31";
+const NY = (opened() || bossOn()) && today >= "2026-12-28" && today <= "2027-01-31";
 function nyOn() {
   if (!NY) return;
   const r = document.documentElement;
@@ -3923,6 +3927,47 @@ xmasOn();
 boot();
 // 일지를 켜 둔 채 기한이 지나도 다시 보면 닫혀요
 if (TRIAL_END) { const chk = () => { if (trialOver() && !window.TRIO_BLOCKED) blocked("trial"); }; setInterval(chk, 60000); document.addEventListener("visibilitychange", chk); }
+
+// ---------- 앱 사용 기록 (2026-12-31 원장님 요청) ----------
+// 언제 열었는지·어떤 메뉴를 썼는지만 하루 단위로 센터에 남겨요. 먹은 음식 이름·사진·자세분석 영상은 보내지 않아요.
+const useOn = () => SERVER && (opened() || bossOn());
+(function () {
+  if (!useOn()) return;
+  document.querySelectorAll(".usenote").forEach(x => { x.hidden = false; });
+  const K = key() + "_use", tok = fromLink.token;
+  let dev = ""; try { dev = localStorage.getItem("trio_dev") || ""; if (!/^[a-z0-9]{6}$/.test(dev)) { dev = (Math.random().toString(36).slice(2) + "000000").slice(0, 6); localStorage.setItem("trio_dev", dev); } } catch (e) { dev = "nosave"; }
+  const app = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const ua = navigator.userAgent || "", os = /iPhone|iPad|iPod/i.test(ua) ? "아이폰" : /Android/i.test(ua) ? "안드로이드" : "컴퓨터";
+  let U = null, t = null, seen = 0, sent = "";
+  const day = () => { const d = ymd(new Date()); if (!U || U.d !== d) { try { U = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) { U = null; } if (!U || U.d !== d) U = { d, n: {} }; } return U; };
+  const hit = k => { const u = day(); u.n[k] = (u.n[k] || 0) + 1; try { localStorage.setItem(K, JSON.stringify(u)); } catch (e) {} clearTimeout(t); t = setTimeout(send, 5000); };
+  const stage = () => window.TRIO_BLOCKED ? "잠김" : R && R._p && pg ? "사용 중" : "정보 입력 전";
+  function send() {
+    clearTimeout(t); t = null;
+    if (/불러오는 중/.test(($("syncText") || {}).textContent || "") && !window.TRIO_BLOCKED) { t = setTimeout(send, 3000); return; } // 센터 답을 받은 뒤에 보내요
+    const u = day(), n = Object.assign({}, u.n);
+    if (R && R._eat && R._eat.d && (R._eat.d[u.d] || []).length) n.eat = R._eat.d[u.d].length;
+    if (R && Array.isArray(R._ib) && R._ib.some(x => x && x.d === u.d)) n.ib = 1;
+    if (pg) { const f = pg.sessions.filter(s => R[s.idx] && R[s.idx].done && String(R[s.idx].at || "").slice(0, 10) === u.d).length; if (f) n.fin = f; }
+    const body = JSON.stringify({ action: "use", code: TOK_CODE, u: { d: u.d, dev, os, app: app ? 1 : 0, st: stage(), n } });
+    if (body === sent) return; sent = body;
+    if (GSR) { google.script.run.useLog(TOK_CODE, JSON.parse(body).u); return; }
+    // 못 보내도 앱 쓰는 데는 아무 영향이 없어요. 다음에 열 때 그날 것을 다시 보내요
+    try { fetch(API, { method: "POST", credentials: "omit", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => { sent = ""; }); } catch (e) { sent = ""; }
+  }
+  const TOK_CODE = String(CODE_IN).replace(/^[#?]?(m=)?/, "");
+  const opened_ = () => { if (Date.now() - seen > 18e5) hit("open"); seen = Date.now(); }; // 30분 넘게 닫았다가 다시 보면 한 번 더 연 것으로 세요
+  opened_();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") opened_(); else { seen = Date.now(); if (t) send(); } });
+  document.addEventListener("click", ev => {
+    const q = s => ev.target.closest && ev.target.closest(s); let b;
+    if ((b = q("[data-view]"))) { const k = { diet: "diet", work: "work", machine: "mach" }[b.dataset.view]; if (k) hit(k); }
+    else if (q("a[href*='squat.html']")) hit("pose");
+    else if (q("[data-map]")) hit("map");
+    else if (q(".vbtn")) hit("vid");
+    else if (q("[data-finish],#setupGo,[data-eatadd]") && !t) t = setTimeout(send, 5000);
+  }, true);
+})();
 
 // ---------- 홈 화면 앱 (GitHub 주소에서만) ----------
 (function () {
